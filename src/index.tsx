@@ -11,9 +11,9 @@ import { usePwaStore } from './store/pwaStore';
 
 // Core route components loaded eagerly so they work offline without needing
 // the service worker to have cached their chunks individually.
-import BudgetPage from "./components/BudgetPage";
-import TransactionsPage from "./components/TransactionsPage";
-import AnalyticsPage from "./components/AnalyticsPage";
+import OverviewPage from "./components/OverviewPage";
+import MaintenancePage from "./components/MaintenancePage";
+import ProjectsPage from "./components/ProjectsPage";
 import SettingsPage from "./components/SettingsPage";
 
 // Auth pages can stay lazy — they require network anyway
@@ -64,9 +64,9 @@ root.render(
             <Suspense fallback={<PageLoader />}>
                 <Routes>
                     <Route path='/' errorElement={<ErrorPage />} element={<App />}>
-                        <Route path='budget' element={<BudgetPage />} />
-                        <Route path='transactions' element={<TransactionsPage />} />
-                        <Route path='analytics' element={<AnalyticsPage />} />
+                        <Route path='overview' element={<OverviewPage />} />
+                        <Route path='maintenace' element={<MaintenancePage />} />
+                        <Route path='projects' element={<ProjectsPage />} />
                         <Route path='settings' element={<SettingsPage />} />
                     </Route>
                     <Route path='login' element={<LoginPage />} />

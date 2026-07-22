@@ -2,8 +2,8 @@ import { create } from "zustand";
 import { createTheme } from "@mui/material/styles";
 import { getSupabaseStorageKey } from "../lib/supabase";
 
-export const primaryMain = '#4c809e';
-export const secondaryMain = '#D6A058';
+export const primaryMain = '#4f9e4cff';
+export const secondaryMain = '#7358d6ff';
 
 /** iOS-style switch overrides */
 const switchOverrides = {

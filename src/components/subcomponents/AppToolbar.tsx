@@ -45,7 +45,7 @@ export default function AppToolbar() {
                     />
                     <Typography variant="h6" sx={{ ml: 1, fontWeight: 100 }}>simple</Typography>
                     <Typography variant="h6" align="left" sx={{ flexGrow: 1 }}>
-                        Budget
+                        Home
                     </Typography>
                     {offlineLabel && (
                         <Chip

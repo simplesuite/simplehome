@@ -1,6 +1,6 @@
 {
-  "name": "simplebudget",
-  "version": "0.1.0",
+  "name": "simplehome",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "dependencies": {
