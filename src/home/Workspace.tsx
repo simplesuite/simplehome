@@ -33,9 +33,11 @@ import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import OpenInNew from '@mui/icons-material/OpenInNew';
 import { Brand, Progress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
+import { additionalPropertyMessage, homePricingUrl } from '../lib/plan';
 import { DesktopNavigation, FloatingTabBar } from './Navigation';
 import { downloadHistoryCsv, downloadHouseholdJson } from './exports';
 import { Editor, Dialog, field, requiredText, type EditorState } from './Editors';
+import { PropertyReport } from './PropertyReport';
 import {
     byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers,
     removeMember, today, type Household, type HomeData, type Member, type Project, type Reminder, type WorkLog,
@@ -479,7 +481,7 @@ function HouseholdExport({ household }: { household: Household }) {
     </Surface>;
 }
 
-function Settings({ household, households, choose, create, email, userId, signOut, join }: WorkspaceProps) {
+function Settings({ household, households, choose, create, email, userId, signOut, join, pro, planProblem, retryPlan }: WorkspaceProps) {
     const owner = household.owner_id === userId;
     const [addingHousehold, setAddingHousehold] = useState(false);
     const [members, setMembers] = useState<Member[]>([]);
@@ -504,20 +506,28 @@ function Settings({ household, households, choose, create, email, userId, signOu
                 <Surface component="section">
                     <Stack spacing={1.25}>
                         <SectionHeading title="Household" />
-                        <SelectField label="Current household" value={household.id} onChange={event => choose(event.target.value)}
-                            sx={{ maxWidth: 360 }}>
+                        {pro && households.length > 1 ? <SelectField label="Current household" value={household.id}
+                            onChange={event => choose(event.target.value)} sx={{ maxWidth: 360 }}>
                             {households.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                        </SelectField>
-                        <Stack {...actions}>
+                        </SelectField> : <Typography variant="body2">{household.name}</Typography>}
+                        {pro ? <Stack {...actions}>
                             <Button variant="outlined" startIcon={<Add />} onClick={() => setAddingHousehold(true)}>New household</Button>
                             <Button onClick={join}>Join a household</Button>
-                        </Stack>
+                        </Stack> : <>
+                            <Typography variant="body2" color="text.secondary">{additionalPropertyMessage}</Typography>
+                            <Button href={homePricingUrl} sx={{ alignSelf: 'flex-start' }}>View Pro plan</Button>
+                        </>}
                     </Stack>
                 </Surface>
+                {planProblem && <Alert severity="warning" action={<Button color="inherit" onClick={retryPlan}>Retry</Button>}>
+                    Could not verify your subscription.
+                </Alert>}
                 {owner && <Surface component="section">
-                    <SectionHeading title="Household members"><Button size="small" variant="outlined" onClick={() => setMemberAction('invite')}>Invite member</Button></SectionHeading>
-                    <Typography variant="body2" color="text.secondary">Members can view and edit this household’s records.</Typography>
-                    {invite && <Stack spacing={0.75} sx={{ mt: 1.75 }}>
+                    <SectionHeading title="Household members">{pro && <Button size="small" variant="outlined"
+                        onClick={() => setMemberAction('invite')}>Invite member</Button>}</SectionHeading>
+                    <Typography variant="body2" color="text.secondary">{pro ? 'Members can view and edit this household’s records.'
+                        : 'Sharing a property requires simpleHome Pro.'}</Typography>
+                    {pro && invite && <Stack spacing={0.75} sx={{ mt: 1.75 }}>
                         <TextField label="Invite code" value={invite} onFocus={event => event.currentTarget.querySelector('input')?.select()}
                             slotProps={{ input: { readOnly: true } }} />
                         <Typography variant="body2" color="text.secondary">Share this code with the person you invited. It works for their confirmed email and expires in seven days.</Typography>
@@ -529,6 +539,11 @@ function Settings({ household, households, choose, create, email, userId, signOu
                     </ListItem>)}</List>
                 </Surface>}
                 <HouseholdExport household={household} />
+                <Surface component="section">
+                    <SectionHeading title="Property reporting">{pro && <Button component={RouterLink} to="/reports">View report</Button>}</SectionHeading>
+                    <Typography variant="body2" color="text.secondary">{pro ? 'Compare work history and recorded spending across properties.'
+                        : 'Cross-property reporting requires simpleHome Pro.'}</Typography>
+                </Surface>
             </Stack>
             <Stack spacing={2} sx={{ minWidth: 0 }}>
                 <Surface component="section">
@@ -552,11 +567,11 @@ function Settings({ household, households, choose, create, email, userId, signOu
             </Stack>
         </Box>
         {error && <Alert severity="error">{error}</Alert>}
-        {addingHousehold && <Dialog title="New household" close={() => setAddingHousehold(false)} label="Create household"
+        {pro && addingHousehold && <Dialog title="New household" close={() => setAddingHousehold(false)} label="Create household"
             submit={form => create(requiredText(form, 'name'))}>
             <TextField label="Name" name="name" autoFocus required placeholder="e.g. Our home" />
         </Dialog>}
-        {memberAction && <Dialog title={memberAction === 'invite' ? 'Invite a member' : 'Remove member'} close={() => setMemberAction(null)}
+        {memberAction && (memberAction !== 'invite' || pro) && <Dialog title={memberAction === 'invite' ? 'Invite a member' : 'Remove member'} close={() => setMemberAction(null)}
             label={memberAction === 'invite' ? 'Create invite code' : 'Remove access'} submit={async form => {
                 if (memberAction === 'invite') setInvite(await createInvite(household.id, field(form, 'email')));
                 else {
@@ -573,6 +588,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
 type WorkspaceProps = {
     household: Household; households: Household[]; choose: (id: string) => void;
     create: (name: string) => Promise<void>; email: string; userId: string; fullName: string; signOut: () => Promise<void>; join: () => void;
+    pro: boolean; planProblem: boolean; retryPlan: () => void;
 };
 
 export function Workspace(props: WorkspaceProps) {
@@ -587,8 +603,10 @@ export function Workspace(props: WorkspaceProps) {
         '/maintenance': 'Maintenance',
         '/assets': 'Assets',
         '/projects': 'Projects',
+        '/reports': 'Property report',
         '/settings': 'Settings',
     }[pathname] ?? household.name;
+    const needsHouseholdData = pathname !== '/settings' && pathname !== '/reports';
 
     useEffect(() => {
         if (!hash) window.scrollTo(0, 0);
@@ -637,15 +655,17 @@ export function Workspace(props: WorkspaceProps) {
             }}>
                 <ScreenHeading title={screenTitle} />
                 <Stack spacing={2}>
-                    {pathname !== '/settings' && problem && <Alert severity="error" action={<Button size="small" color="inherit"
+                    {needsHouseholdData && problem && <Alert severity="error" action={<Button size="small" color="inherit"
                         onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}>{problem}</Alert>}
-                    {pathname !== '/settings' && !data && !problem && <Progress label="Loading household…" />}
+                    {needsHouseholdData && !data && !problem && <Progress label="Loading household…" />}
                     <Routes>
                         <Route path="/overview" element={data && <Overview data={data} edit={setEditor} />} />
                         <Route path="/history" element={data && <History household={household} data={data} edit={setEditor} />} />
                         <Route path="/maintenance" element={data && <Maintenance data={data} edit={setEditor} />} />
                         <Route path="/assets" element={data && <Assets data={data} edit={setEditor} />} />
                         <Route path="/projects" element={data && <Projects data={data} edit={setEditor} />} />
+                        <Route path="/reports" element={props.pro ? <PropertyReport households={props.households} />
+                            : <Navigate to="/settings" replace />} />
                         <Route path="/settings" element={<Settings {...props} />} />
                         <Route path="*" element={<Navigate to="/overview" replace />} />
                     </Routes>

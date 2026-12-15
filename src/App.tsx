@@ -13,6 +13,7 @@ import { hasRuntimeConfig, resetBackend, saveBackend, supabase, SUPABASE_KEY, SU
 import { acceptInvite, createHousehold, errorMessage, readHouseholds, type Household } from './home/data';
 import { Dialog, field, requiredText } from './home/Editors';
 import { Workspace } from './home/Workspace';
+import { additionalPropertyMessage, readHomePro } from './lib/plan';
 
 function AccountFrame({ title, children }: { title: string; children: ReactNode }) {
     return <Container component="main" maxWidth="xs" aria-labelledby="screen-heading" sx={{ pt: { xs: 4, sm: 9 }, pb: 4 }}>
@@ -135,6 +136,8 @@ function SignedIn({ session }: { session: Session }) {
     const { id: userId, email, user_metadata } = session.user;
     const [profileName, setProfileName] = useState('');
     const [households, setHouseholds] = useState<Household[] | null>(null);
+    const [pro, setPro] = useState(false);
+    const [planProblem, setPlanProblem] = useState(false);
     const [joining, setJoining] = useState(false);
     const [selected, setSelected] = useState(() => localStorage.getItem(`simplehome.household.${userId}`) ?? '');
     const [problem, setProblem] = useState('');
@@ -143,11 +146,28 @@ function SignedIn({ session }: { session: Session }) {
 
     useEffect(() => {
         let current = true;
-        readHouseholds().then(result => {
-            if (current) { setHouseholds(result); setProblem(''); }
-        }, error => { if (current) setProblem(errorMessage(error)); });
+        const plan = readHomePro().then(hasPro => ({ hasPro, failed: false }),
+            () => ({ hasPro: false, failed: true }));
+        Promise.all([readHouseholds(), plan]).then(([result, { hasPro, failed }]) => {
+            if (current) {
+                setPro(hasPro);
+                setPlanProblem(failed);
+                setHouseholds(result);
+                setProblem('');
+            }
+        }, error => {
+            if (current) { setHouseholds(null); setProblem(errorMessage(error)); }
+        });
         return () => { current = false; };
-    }, [version]);
+    }, [version, session.access_token]);
+
+    useEffect(() => {
+        function refreshOnReturn() {
+            if (document.visibilityState === 'visible') setVersion(value => value + 1);
+        }
+        document.addEventListener('visibilitychange', refreshOnReturn);
+        return () => document.removeEventListener('visibilitychange', refreshOnReturn);
+    }, []);
 
     useEffect(() => {
         let current = true;
@@ -159,14 +179,18 @@ function SignedIn({ session }: { session: Session }) {
 
     const fullName = profileName || (typeof user_metadata.full_name === 'string' ? user_metadata.full_name.trim() : '');
 
-    function choose(id: string) {
+    function rememberHousehold(id: string) {
         setSelected(id);
         localStorage.setItem(`simplehome.household.${userId}`, id);
     }
 
+    const availableHouseholds = pro ? households : households?.slice(0, 1);
+    const canAddProperty = pro || households?.length === 0;
+
     async function create(name: string) {
+        if (!canAddProperty) throw new Error(additionalPropertyMessage);
         const id = await createHousehold(name);
-        choose(id);
+        rememberHousehold(id);
         setVersion(value => value + 1);
     }
 
@@ -177,16 +201,19 @@ function SignedIn({ session }: { session: Session }) {
 
     const joinDialog = joining && <Dialog title="Join a household" close={() => setJoining(false)} label="Join household"
         submit={async form => {
-            choose(await acceptInvite(field(form, 'code')));
+            if (!canAddProperty) throw new Error(additionalPropertyMessage);
+            rememberHousehold(await acceptInvite(field(form, 'code')));
             setVersion(value => value + 1);
         }}>
         <TextField label="Invite code" name="code" required autoFocus />
     </Dialog>;
-    const household = households?.find(item => item.id === selected) ?? households?.[0];
-    if (household && households) return <>
-        <Workspace key={household.id} household={household} households={households}
-            choose={choose} create={create} email={email ?? ''} userId={userId} fullName={fullName}
-            signOut={signOut} join={() => setJoining(true)} />
+    const household = availableHouseholds?.find(item => item.id === selected) ?? availableHouseholds?.[0];
+    if (household && availableHouseholds) return <>
+        <Workspace key={household.id} household={household} households={availableHouseholds}
+            choose={id => { if (availableHouseholds.some(item => item.id === id)) rememberHousehold(id); }}
+            create={create} email={email ?? ''} userId={userId} fullName={fullName}
+            signOut={signOut} join={() => setJoining(true)} pro={pro} planProblem={planProblem}
+            retryPlan={() => setVersion(value => value + 1)} />
         {joinDialog}
     </>;
 

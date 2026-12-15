@@ -25,6 +25,7 @@ const navigation = [
 ];
 
 const mobileNavigation = navigation.filter(tab => !tab.desktopOnly);
+const settingsPath = (pathname: string) => pathname === '/reports' ? '/settings' : pathname;
 
 export function DesktopNavigation({ household, userId, fullName }: { household: string; userId: string; fullName: string }) {
     const { pathname } = useLocation();
@@ -44,7 +45,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
             <Box component="nav" aria-label="Desktop navigation">
                 <List disablePadding>
                     {navigation.map(({ path, label, Icon }) => {
-                        const active = pathname === path;
+                        const active = settingsPath(pathname) === path;
                         return <ListItem disablePadding key={path} sx={{ mb: 0.5 }}>
                             <ListItemButton component={RouterLink} to={path} selected={active}
                                 aria-current={active ? 'page' : undefined}
@@ -79,7 +80,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
 
 export function FloatingTabBar() {
     const { pathname } = useLocation();
-    const activePath = pathname === '/assets' || pathname === '/projects' ? '/overview' : pathname;
+    const activePath = pathname === '/assets' || pathname === '/projects' ? '/overview' : settingsPath(pathname);
     const activeIndex = mobileNavigation.findIndex(tab => activePath === tab.path);
     return <Paper component="nav" aria-label="Main navigation" variant="outlined" elevation={0}
         sx={theme => ({

@@ -44,6 +44,7 @@ function getSupabaseConfig(): { url: string; key: string } {
 
 export const hasRuntimeConfig = !!(window.__SUPABASE_CONFIG__?.url && window.__SUPABASE_CONFIG__?.key);
 const { url: SUPABASE_URL, key: SUPABASE_KEY } = getSupabaseConfig();
+export const isSelfHosted = new URL(SUPABASE_URL).origin !== PRODUCTION_URL;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
