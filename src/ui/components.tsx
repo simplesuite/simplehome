@@ -39,16 +39,25 @@ export function ScreenHeading({ title }: { title: string }) {
 }
 
 export function SectionHeading({ title, children }: { title: string; children?: ReactNode }) {
-    return <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} flexWrap="wrap">
+    return <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
         <Typography component="h2" variant="subtitle1">{title}</Typography>{children}
     </Stack>;
 }
 
 export function Progress({ label }: { label: string }) {
-    return <Stack role="status" direction="row" alignItems="center" gap={1.25} py={1}>
+    return <Stack role="status" direction="row" sx={{ alignItems: 'center', gap: 1.25, py: 1 }}>
         <CircularProgress size={18} aria-hidden />
         <Typography color="text.secondary" variant="body2">{label}</Typography>
     </Stack>;
+}
+
+export function PageProgress({ label, fullScreen = false }: { label: string; fullScreen?: boolean }) {
+    return <Box component={fullScreen ? 'main' : 'div'} sx={{ display: 'grid', placeItems: 'center', minHeight: fullScreen ? '100dvh' : '60dvh' }}>
+        <Box role="status">
+            <CircularProgress aria-hidden />
+            <Box component="span" sx={visuallyHidden}>{label}</Box>
+        </Box>
+    </Box>;
 }
 
 export function SelectField({ children, ...props }: TextFieldProps) {

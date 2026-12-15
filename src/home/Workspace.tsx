@@ -32,10 +32,13 @@ import Add from '@mui/icons-material/Add';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import OpenInNew from '@mui/icons-material/OpenInNew';
-import { Brand, Progress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
+import { Brand, PageProgress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
+import { additionalPropertyMessage, type HomeSubscription } from '../lib/plan';
 import { DesktopNavigation, FloatingTabBar } from './Navigation';
 import { downloadHistoryCsv, downloadHouseholdJson } from './exports';
 import { Editor, Dialog, field, requiredText, type EditorState } from './Editors';
+import { PropertyReport } from './PropertyReport';
+import { SubscriptionSettings } from './SubscriptionSettings';
 import {
     byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers,
     removeMember, today, type Household, type HomeData, type Member, type Project, type Reminder, type WorkLog,
@@ -61,14 +64,14 @@ const row = {
     '& + .MuiListItem-root': { borderTop: '1px solid', borderColor: 'divider' },
 };
 const noteStyle = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' };
-const actions = { direction: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 0.5 } as const;
+const actionStyles = { flexWrap: 'wrap', alignItems: 'center', gap: 0.5 } as const;
 
 function Empty({ children }: { children: string }) {
     return <Typography color="text.secondary" variant="body2" sx={{ py: 1.5 }}>{children}</Typography>;
 }
 
 function PageActions({ children }: { children: ReactNode }) {
-    return <Stack {...actions} justifyContent="flex-end">{children}</Stack>;
+    return <Stack direction="row" sx={{ ...actionStyles, justifyContent: 'flex-end' }}>{children}</Stack>;
 }
 
 function EntryButton({ children, onClick }: { children: string; onClick: () => void }) {
@@ -97,7 +100,7 @@ function LogRows({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
             const project = data.projects.find(item => item.id === log.project_id);
             const names = [log.area, asset?.name, project?.name].filter(Boolean);
             return <ListItem disableGutters key={log.id} sx={row}>
-                <Stack spacing={0.5} alignItems="flex-start" sx={{ flex: '1 1 12rem', minWidth: 0 }}>
+                <Stack spacing={0.5} sx={{ alignItems: 'flex-start', flex: '1 1 12rem', minWidth: 0 }}>
                     <EntryButton onClick={() => edit({ kind: 'log', log })}>{log.title}</EntryButton>
                     <Typography variant="body2" color="text.secondary">{[dateLabel(log.worked_on), ...names].join(' · ')}</Typography>
                     <LogDetails log={log} />
@@ -116,7 +119,7 @@ function ReminderRows({ reminders, data, edit }: PageProps & { reminders: Remind
             const due = effectiveDue(reminder);
             const status = reminder.closed ? 'Closed' : due < today() ? 'Overdue' : reminder.snoozed_until ? 'Delayed until' : 'Due';
             return <ListItem disableGutters key={reminder.id} sx={row}>
-                <Stack spacing={0.5} alignItems="flex-start" sx={{ flex: '1 1 12rem', minWidth: 0 }}>
+                <Stack spacing={0.5} sx={{ alignItems: 'flex-start', flex: '1 1 12rem', minWidth: 0 }}>
                     <EntryButton onClick={() => edit({ kind: 'reminder', reminder })}>{reminder.title}</EntryButton>
                     <Typography variant="body2" color="text.secondary">
                         <Box component="span" sx={{ color: status === 'Overdue' ? 'error.main' : 'inherit' }}>
@@ -128,7 +131,7 @@ function ReminderRows({ reminders, data, edit }: PageProps & { reminders: Remind
                         {previous.notes && ' · ' + previous.notes}
                     </Typography>}
                 </Stack>
-                {!reminder.closed && <Stack {...actions}>
+                {!reminder.closed && <Stack direction="row" sx={actionStyles}>
                     <Button size="small" variant="outlined" onClick={() => edit({ kind: 'log', reminder })}>Complete</Button>
                     <Button size="small" onClick={() => edit({ kind: 'delay', reminder })}>Delay</Button>
                     <Button size="small" color="inherit" onClick={() => edit({ kind: 'dismiss', reminder })}>Dismiss</Button>
@@ -148,7 +151,7 @@ function Overview({ data, edit }: PageProps) {
     const upcoming = data.reminders.filter(item => !item.closed).sort(byDue).slice(0, 4);
     const activeProjects = data.projects.filter(item => item.status !== 'complete').slice(0, 4);
     return <Stack spacing={2} useFlexGap>
-        <Stack component="nav" aria-label="Home sections" {...actions} sx={{ display: { md: 'none' } }}>
+        <Stack component="nav" aria-label="Home sections" direction="row" sx={{ ...actionStyles, display: { md: 'none' } }}>
             <Button component={RouterLink} to="/assets" variant="outlined" size="small"
                 startIcon={<Inventory2Outlined />}>Assets</Button>
             <Button component={RouterLink} to="/projects" variant="outlined" size="small"
@@ -214,8 +217,8 @@ function HistoryTable({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
                 }}>
                     <TableCell><time dateTime={log.worked_on}>{dateLabel(log.worked_on)}</time></TableCell>
                     <TableCell component="th" scope="row">
-                        <Stack spacing={0.5} alignItems="flex-start">
-                            <Typography variant="body2" fontWeight={700}>{log.title}</Typography>
+                        <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 700 }}>{log.title}</Typography>
                             <Box component="button" type="button" aria-label={`Edit work entry: ${log.title}`} sx={visuallyHidden} />
                             <LogDetails log={log} />
                         </Stack>
@@ -269,7 +272,7 @@ function History({ household, data, edit }: PageProps & { household: Household }
                     <option value="">All projects</option>{data.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </SelectField>
             </Box>
-            <Stack {...actions} justifyContent={showTable ? 'space-between' : 'flex-end'} sx={{ mb: 1 }}>
+            <Stack direction="row" sx={{ ...actionStyles, justifyContent: showTable ? 'space-between' : 'flex-end', mb: 1 }}>
                 {showTable && <Typography role="status" variant="body2" color="text.secondary">
                     {logs.length} {logs.length === 1 ? 'work entry' : 'work entries'}
                 </Typography>}
@@ -330,7 +333,7 @@ function InfoGrid({ entries }: { entries: { label: string; value: string }[] }) 
     }}>
         {entries.map(({ label, value }, index) => <Box key={index}>
             <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
-            <Typography component="dd" variant="body2" fontWeight={700} sx={{ m: 0 }}>{value}</Typography>
+            <Typography component="dd" variant="body2" sx={{ fontWeight: 700, m: 0 }}>{value}</Typography>
         </Box>)}
     </Box>;
 }
@@ -350,13 +353,13 @@ function LinkedHistory({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
 function DetailHeading({ icon, title, subtitle, edit }: {
     icon: ReactNode; title: string; subtitle?: string; edit: () => void;
 }) {
-    return <Stack direction="row" alignItems="center" gap={1.5}>
+    return <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5 }}>
         <Box aria-hidden sx={{
             display: 'grid', placeItems: 'center', width: 44, height: 44, flexShrink: 0,
             borderRadius: '15px', bgcolor: 'action.selected', color: 'primary.main',
         }}>{icon}</Box>
         <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-            <Typography component="h2" variant="subtitle2" fontWeight={700}>{title}</Typography>
+            <Typography component="h2" variant="subtitle2" sx={{ fontWeight: 700 }}>{title}</Typography>
             {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
         </Box>
         <Button size="small" onClick={edit}>Edit</Button>
@@ -369,7 +372,7 @@ function Assets({ data, edit }: PageProps) {
         asset.name, asset.area, asset.model, ...asset.specs.flatMap(spec => [spec.label, spec.value]),
     ].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
     return <>
-        <Stack {...actions} gap={1.25}>
+        <Stack direction="row" sx={{ ...actionStyles, gap: 1.25 }}>
             {data.assets.length > 0 && <TextField label="Find an asset" type="search" value={search}
                 onChange={event => setSearch(event.target.value)} placeholder="Search names, models, or specs"
                 sx={{ flex: '1 1 11rem', maxWidth: 360 }} />}
@@ -392,7 +395,7 @@ function Assets({ data, edit }: PageProps) {
                     {/^https?:\/\//i.test(asset.manual_url) && <Button href={asset.manual_url} target="_blank" rel="noreferrer"
                         size="small" endIcon={<OpenInNew />} sx={{ alignSelf: 'flex-start' }}>Open manual</Button>}
                     {reminders.length > 0 && <ReminderRows reminders={reminders} data={data} edit={edit} />}
-                    <Stack {...actions}>
+                    <Stack direction="row" sx={actionStyles}>
                         <Button size="small" variant="contained" aria-label={`Log work for ${asset.name}`}
                             onClick={() => edit({ kind: 'log', asset })}>Log work</Button>
                         <Button size="small" onClick={() => edit({ kind: 'reminder', asset })}>Add reminder</Button>
@@ -438,7 +441,7 @@ function Projects({ data, edit }: PageProps) {
                             <Typography variant="body2" color={step.done ? 'text.secondary' : 'text.primary'}>{step.label}</Typography>
                         </ListItem>)}
                     </List>}
-                    <Stack {...actions} justifyContent="space-between">
+                    <Stack direction="row" sx={{ ...actionStyles, justifyContent: 'space-between' }}>
                         <Button size="small" variant="contained" onClick={() => edit({ kind: 'log', project })}>Log project work</Button>
                         <Button size="small" color="error" aria-label={`Delete project ${project.name}`}
                             onClick={() => edit({ kind: 'delete-project', project })}>Delete project</Button>
@@ -467,7 +470,7 @@ function HouseholdExport({ household }: { household: Household }) {
     }
 
     return <Surface component="section">
-        <Stack spacing={1.25} alignItems="flex-start">
+        <Stack spacing={1.25} sx={{ alignItems: 'flex-start' }}>
             <SectionHeading title="Household data" />
             <Typography variant="body2" color="text.secondary">
                 Download work history, assets, projects, and maintenance reminders for {household.name}.
@@ -479,7 +482,7 @@ function HouseholdExport({ household }: { household: Household }) {
     </Surface>;
 }
 
-function Settings({ household, households, choose, create, email, userId, signOut, join }: WorkspaceProps) {
+function Settings({ household, households, choose, create, email, userId, signOut, join, pro, subscription, retryPlan }: WorkspaceProps) {
     const owner = household.owner_id === userId;
     const [addingHousehold, setAddingHousehold] = useState(false);
     const [members, setMembers] = useState<Member[]>([]);
@@ -504,20 +507,25 @@ function Settings({ household, households, choose, create, email, userId, signOu
                 <Surface component="section">
                     <Stack spacing={1.25}>
                         <SectionHeading title="Household" />
-                        <SelectField label="Current household" value={household.id} onChange={event => choose(event.target.value)}
-                            sx={{ maxWidth: 360 }}>
+                        {pro && households.length > 1 ? <SelectField label="Current household" value={household.id}
+                            onChange={event => choose(event.target.value)} sx={{ maxWidth: 360 }}>
                             {households.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                        </SelectField>
-                        <Stack {...actions}>
+                        </SelectField> : <Typography variant="body2">{household.name}</Typography>}
+                        {pro ? <Stack direction="row" sx={actionStyles}>
                             <Button variant="outlined" startIcon={<Add />} onClick={() => setAddingHousehold(true)}>New household</Button>
                             <Button onClick={join}>Join a household</Button>
-                        </Stack>
+                        </Stack> : <>
+                            <Typography variant="body2" color="text.secondary">{additionalPropertyMessage}</Typography>
+                            <Button href="#subscription" sx={{ alignSelf: 'flex-start' }}>Subscription settings</Button>
+                        </>}
                     </Stack>
                 </Surface>
                 {owner && <Surface component="section">
-                    <SectionHeading title="Household members"><Button size="small" variant="outlined" onClick={() => setMemberAction('invite')}>Invite member</Button></SectionHeading>
-                    <Typography variant="body2" color="text.secondary">Members can view and edit this household’s records.</Typography>
-                    {invite && <Stack spacing={0.75} sx={{ mt: 1.75 }}>
+                    <SectionHeading title="Household members">{pro && <Button size="small" variant="outlined"
+                        onClick={() => setMemberAction('invite')}>Invite member</Button>}</SectionHeading>
+                    <Typography variant="body2" color="text.secondary">{pro ? 'Members can view and edit this household’s records.'
+                        : 'Sharing a property requires simpleHome Pro.'}</Typography>
+                    {pro && invite && <Stack spacing={0.75} sx={{ mt: 1.75 }}>
                         <TextField label="Invite code" value={invite} onFocus={event => event.currentTarget.querySelector('input')?.select()}
                             slotProps={{ input: { readOnly: true } }} />
                         <Typography variant="body2" color="text.secondary">Share this code with the person you invited. It works for their confirmed email and expires in seven days.</Typography>
@@ -529,8 +537,14 @@ function Settings({ household, households, choose, create, email, userId, signOu
                     </ListItem>)}</List>
                 </Surface>}
                 <HouseholdExport household={household} />
+                <Surface component="section">
+                    <SectionHeading title="Property reporting">{pro && <Button component={RouterLink} to="/reports">View report</Button>}</SectionHeading>
+                    <Typography variant="body2" color="text.secondary">{pro ? 'Compare work history and recorded spending across properties.'
+                        : 'Cross-property reporting requires simpleHome Pro.'}</Typography>
+                </Surface>
             </Stack>
             <Stack spacing={2} sx={{ minWidth: 0 }}>
+                <SubscriptionSettings subscription={subscription} retry={retryPlan} />
                 <Surface component="section">
                     <SectionHeading title="Appearance" />
                     <ToggleButtonGroup size="small" exclusive value={mode ?? 'dark'} aria-label="Color mode"
@@ -544,19 +558,18 @@ function Settings({ household, households, choose, create, email, userId, signOu
                 <Surface component="section">
                     <SectionHeading title="Account" />
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{email}</Typography>
-                    <Stack {...actions} sx={{ mt: 1 }}>
+                    <Stack direction="row" sx={{ ...actionStyles, mt: 1 }}>
                         <Button variant="outlined" onClick={() => { void signOut().catch(problem => setError(errorMessage(problem))); }}>Sign out</Button>
-                        <Button component={RouterLink} to="/backend-config">Backend settings</Button>
                     </Stack>
                 </Surface>
             </Stack>
         </Box>
         {error && <Alert severity="error">{error}</Alert>}
-        {addingHousehold && <Dialog title="New household" close={() => setAddingHousehold(false)} label="Create household"
+        {pro && addingHousehold && <Dialog title="New household" close={() => setAddingHousehold(false)} label="Create household"
             submit={form => create(requiredText(form, 'name'))}>
             <TextField label="Name" name="name" autoFocus required placeholder="e.g. Our home" />
         </Dialog>}
-        {memberAction && <Dialog title={memberAction === 'invite' ? 'Invite a member' : 'Remove member'} close={() => setMemberAction(null)}
+        {memberAction && (memberAction !== 'invite' || pro) && <Dialog title={memberAction === 'invite' ? 'Invite a member' : 'Remove member'} close={() => setMemberAction(null)}
             label={memberAction === 'invite' ? 'Create invite code' : 'Remove access'} submit={async form => {
                 if (memberAction === 'invite') setInvite(await createInvite(household.id, field(form, 'email')));
                 else {
@@ -573,6 +586,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
 type WorkspaceProps = {
     household: Household; households: Household[]; choose: (id: string) => void;
     create: (name: string) => Promise<void>; email: string; userId: string; fullName: string; signOut: () => Promise<void>; join: () => void;
+    pro: boolean; subscription: HomeSubscription | null; retryPlan: () => void;
 };
 
 export function Workspace(props: WorkspaceProps) {
@@ -587,8 +601,10 @@ export function Workspace(props: WorkspaceProps) {
         '/maintenance': 'Maintenance',
         '/assets': 'Assets',
         '/projects': 'Projects',
+        '/reports': 'Property report',
         '/settings': 'Settings',
     }[pathname] ?? household.name;
+    const needsHouseholdData = pathname !== '/settings' && pathname !== '/reports';
 
     useEffect(() => {
         if (!hash) window.scrollTo(0, 0);
@@ -637,15 +653,17 @@ export function Workspace(props: WorkspaceProps) {
             }}>
                 <ScreenHeading title={screenTitle} />
                 <Stack spacing={2}>
-                    {pathname !== '/settings' && problem && <Alert severity="error" action={<Button size="small" color="inherit"
+                    {needsHouseholdData && problem && <Alert severity="error" action={<Button size="small" color="inherit"
                         onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}>{problem}</Alert>}
-                    {pathname !== '/settings' && !data && !problem && <Progress label="Loading household…" />}
+                    {needsHouseholdData && !data && !problem && <PageProgress label="Loading household…" />}
                     <Routes>
                         <Route path="/overview" element={data && <Overview data={data} edit={setEditor} />} />
                         <Route path="/history" element={data && <History household={household} data={data} edit={setEditor} />} />
                         <Route path="/maintenance" element={data && <Maintenance data={data} edit={setEditor} />} />
                         <Route path="/assets" element={data && <Assets data={data} edit={setEditor} />} />
                         <Route path="/projects" element={data && <Projects data={data} edit={setEditor} />} />
+                        <Route path="/reports" element={props.pro ? <PropertyReport households={props.households} />
+                            : <Navigate to="/settings" replace />} />
                         <Route path="/settings" element={<Settings {...props} />} />
                         <Route path="*" element={<Navigate to="/overview" replace />} />
                     </Routes>

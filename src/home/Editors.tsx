@@ -141,7 +141,7 @@ function LogEditor({ state, data, household, close, saved }: {
             <NamedSelect name="project" label="Project" items={data.projects} selected={log?.project_id ?? project?.id} />
         </Box>
         <Stack spacing={1} sx={{ bgcolor: 'action.hover', borderRadius: 3, p: 1.5 }}>
-            <Stack direction="row" gap={1} justifyContent="space-between" alignItems="center" flexWrap="wrap">
+            <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant="subtitle2">Cost <Typography component="span" variant="caption"
                     color="text.secondary">· optional · USD</Typography></Typography>
                 <Button size="small" onClick={() => {
@@ -161,10 +161,10 @@ function LogEditor({ state, data, household, close, saved }: {
                     <IconButton aria-label={`Remove item ${index + 1}`}
                         onClick={() => setItems(items.filter(row => row.id !== item.id))}><Close fontSize="small" /></IconButton>
                 </Box>)}
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                     <Button size="small" startIcon={<Add />} onClick={() =>
                         setItems([...items, { id: nextId.current++, label: '', amount: '' }])}>Add item</Button>
-                    <Typography component="output" fontWeight={700}>{money(Math.round(sum))}</Typography>
+                    <Typography component="output" sx={{ fontWeight: 700 }}>{money(Math.round(sum))}</Typography>
                 </Stack>
             </> : <TextField label="Total cost in USD" placeholder="0.00" value={total}
                 slotProps={{ htmlInput: { inputMode: 'decimal' } }} onChange={event => setTotal(event.target.value)} />}
@@ -202,7 +202,7 @@ function AssetEditor({ asset, household, close, saved }: {
             <TextField label="Manual link" name="manual" type="url" defaultValue={asset?.manual_url} placeholder="https://" />
         </Box>
         <TextField label="Notes" name="notes" multiline minRows={2} defaultValue={asset?.notes} />
-        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} flexWrap="wrap">
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography variant="subtitle2">Specifications</Typography>
             <Button size="small" startIcon={<Add />} onClick={() => setSpecs([...specs, {
                 id: nextId.current++, label: '', value: '',
@@ -244,7 +244,7 @@ function ProjectEditor({ project, household, close, saved }: {
                 slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
         </Box>
         <TextField label="Notes" name="notes" multiline minRows={2} defaultValue={project?.notes} />
-        <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1} flexWrap="wrap">
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography variant="subtitle2">Checklist</Typography>
             <Button size="small" startIcon={<Add />} onClick={() => setSteps([...steps, {
                 id: nextId.current++, label: '', done: false,

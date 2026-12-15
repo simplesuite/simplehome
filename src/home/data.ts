@@ -60,6 +60,33 @@ export async function readHome(household: string): Promise<HomeData> {
     return { logs, assets, projects, reminders };
 }
 
+export type PropertyTotals = { entries: number; costEntries: number; cents: number };
+
+export async function readPropertyTotals(from: string, through: string): Promise<Map<string, PropertyTotals>> {
+    const totals = new Map<string, PropertyTotals>();
+    const pageSize = 200;
+    let lastId: string | undefined;
+    for (;;) {
+        let query = supabase.from('home_logs').select('id, household_id, cost_cents').order('id').limit(pageSize);
+        if (lastId) query = query.gt('id', lastId);
+        if (from) query = query.gte('worked_on', from);
+        if (through) query = query.lte('worked_on', through);
+        const { data, error } = await query;
+        if (error) throw error;
+        for (const log of data) {
+            const total = totals.get(log.household_id) ?? { entries: 0, costEntries: 0, cents: 0 };
+            total.entries += 1;
+            if (log.cost_cents !== null) {
+                total.costEntries += 1;
+                total.cents += log.cost_cents;
+            }
+            totals.set(log.household_id, total);
+        }
+        if (data.length < pageSize) return totals;
+        lastId = data.at(-1)!.id;
+    }
+}
+
 async function save(table: string, household: string, input: object, id?: string) {
     const query = supabase.from(table);
     const result = id

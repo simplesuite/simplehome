@@ -30,7 +30,7 @@ Use your existing SimpleSuite account, install it as a progressive web app (PWA)
 - **Assets.** Keep model numbers, installation dates, manual links, custom specifications, and service history together.
 - **Small projects.** Track checklists, status, estimates, and actual spending from linked work entries. Work entries stay in History when a project is deleted.
 - **Costs and exports.** Enter a total or itemize costs in USD. Export your filtered History as CSV or download household records as JSON from **Settings → Household data**.
-- **Household sharing.** Switch between households in Settings. Household owners can share an invite code tied to the recipient’s SimpleSuite email.
+- **Multiple properties and sharing.** Switch between properties, invite household members, and compare maintenance and spending in **Settings → Property reporting** with cloud Pro or on a self-hosted backend.
 - **Responsive layout.** Use the floating tabs on a phone or the sidebar and wider History table on desktop. Choose Light, Dark, or System appearance.
 
 ## Screenshots
@@ -56,6 +56,8 @@ These screens use a sample household.
 ## Data access
 
 Supabase row-level security scopes home records to household members. Members can view and edit shared records, and household owners manage invitations and membership. You can run simpleHome on your own Supabase instance through the self-hosted setup.
+
+Cloud Free covers one property. A Free account can accept a Pro owner’s invitation as its one property. Cloud Pro also enables invitations, multiple properties, and reporting across properties. If Pro ends, records and memberships are retained. Free accounts can access one eligible property, with owned properties taking priority. Collaborators regain access to a shared property when its owner restores Pro.
 
 ## Tech Stack
 
@@ -95,7 +97,7 @@ For an existing Supabase project, apply the pending simpleHome SQL migrations in
 simpleHome checks backend settings in this order.
 
 1. Deployment-wide `window.__SUPABASE_CONFIG__` in `public/config.js`.
-2. A per-browser override in **Settings → Backend settings**.
+2. A per-browser override in **Sign in → Configure Backend**, available while signed out.
 3. The two `VITE_SUPABASE_*` environment variables.
 4. The built-in SimpleSuite backend.
 
@@ -106,6 +108,10 @@ Use the [simplesuite-selfhost](https://github.com/simplesuite/simplesuite-selfho
 ## Vercel
 
 Build with `npm run build` and serve `dist/`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` to select a backend at build time. For confirmation and password reset emails, add your public site URL and its `/reset-password` route to your Supabase Auth redirect allow list. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
+
+For the SimpleSuite cloud backend, apply the [cloud Pro migration](supabase/cloud/20261215000300_simplehome_pro.sql) after the shared migrations and before deploying the app update. It uses the cloud `public.user_entitlements` table with `user_id`, `app_key`, `plan`, and `status` columns. Active and trialing `simplehome` Pro entitlements unlock Pro access. Self-hosted backends use the shared migrations and have full access.
+
+Cloud users can upgrade or manage billing in **Settings → Subscription**. Both Stripe Edge Functions look up the plan in the shared `app_plans` table. Add an active row with `app_key = simplehome`, `plan = pro`, the $5/month Stripe Price ID in `stripe_price_id`, and `https://home.simplesuite.dev/settings` in `settings_url`. The billing webhook writes the `simplehome` entitlement, including `current_period_end` and `cancel_at_period_end`.
 
 ## Project Structure
 

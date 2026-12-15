@@ -25,6 +25,7 @@ const navigation = [
 ];
 
 const mobileNavigation = navigation.filter(tab => !tab.desktopOnly);
+const settingsPath = (pathname: string) => pathname === '/reports' ? '/settings' : pathname;
 
 export function DesktopNavigation({ household, userId, fullName }: { household: string; userId: string; fullName: string }) {
     const { pathname } = useLocation();
@@ -44,7 +45,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
             <Box component="nav" aria-label="Desktop navigation">
                 <List disablePadding>
                     {navigation.map(({ path, label, Icon }) => {
-                        const active = pathname === path;
+                        const active = settingsPath(pathname) === path;
                         return <ListItem disablePadding key={path} sx={{ mb: 0.5 }}>
                             <ListItemButton component={RouterLink} to={path} selected={active}
                                 aria-current={active ? 'page' : undefined}
@@ -54,7 +55,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
                                     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
                                 }}>
                                 <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}><Icon fontSize="small" /></ListItemIcon>
-                                <Typography variant="body2" fontWeight={active ? 700 : 500}>{label}</Typography>
+                                <Typography variant="body2" sx={{ fontWeight: active ? 700 : 500 }}>{label}</Typography>
                             </ListItemButton>
                         </ListItem>;
                     })}
@@ -71,7 +72,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
                         bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 700 }}>
                     {initials || '?'}
                 </Avatar>
-                <Typography noWrap variant="body2" fontWeight={600} title={fullName || 'User'}>{fullName || 'User'}</Typography>
+                <Typography noWrap variant="body2" title={fullName || 'User'} sx={{ fontWeight: 600 }}>{fullName || 'User'}</Typography>
             </Box>
         </Box>
     </Box>;
@@ -79,7 +80,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
 
 export function FloatingTabBar() {
     const { pathname } = useLocation();
-    const activePath = pathname === '/assets' || pathname === '/projects' ? '/overview' : pathname;
+    const activePath = pathname === '/assets' || pathname === '/projects' ? '/overview' : settingsPath(pathname);
     const activeIndex = mobileNavigation.findIndex(tab => activePath === tab.path);
     return <Paper component="nav" aria-label="Main navigation" variant="outlined" elevation={0}
         sx={theme => ({
