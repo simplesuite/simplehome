@@ -11,9 +11,10 @@ import { Brand, PageProgress, ScreenHeading, Surface } from './ui/components';
 import type { Session } from '@supabase/supabase-js';
 import { isSelfHosted, supabase } from './lib/supabase';
 import { additionalPropertyMessage, hasProAccess, readHomeSubscription, type HomeSubscription } from './lib/plan';
-import { acceptInvite, createHousehold, errorMessage, readHouseholds, type Household } from './home/data';
+import { acceptInvite, createHousehold, errorMessage, readHouseholds, readIncomingInvites, type Household, type IncomingInvite } from './home/data';
 import { Dialog, field, requiredText } from './home/Editors';
 import { Workspace } from './home/Workspace';
+import { IncomingInvitations } from './home/Invitations';
 import { SubscriptionSettings } from './home/SubscriptionSettings';
 import { LoginPage } from './LoginPage';
 import { BackendConfigPage } from './BackendConfigPage';
@@ -102,6 +103,7 @@ function AccountForm({ mode, session }: { mode: 'signup' | 'forgot' | 'reset'; s
 function SignedIn({ session }: { session: Session }) {
     const { id: userId, email, user_metadata } = session.user;
     const { pathname } = useLocation();
+    const navigate = useNavigate();
     const [profileName, setProfileName] = useState('');
     const [households, setHouseholds] = useState<Household[] | null>(null);
     const [subscription, setSubscription] = useState<HomeSubscription | null>(null);
@@ -110,6 +112,8 @@ function SignedIn({ session }: { session: Session }) {
     const [problem, setProblem] = useState('');
     const [version, setVersion] = useState(0);
     const [pending, setPending] = useState(false);
+    const [invitations, setInvitations] = useState<IncomingInvite[] | null>([]);
+    const [invitationProblem, setInvitationProblem] = useState('');
 
     useEffect(() => {
         let current = true;
@@ -123,6 +127,14 @@ function SignedIn({ session }: { session: Session }) {
         }, error => {
             if (current) { setHouseholds(null); setProblem(errorMessage(error)); }
         });
+        return () => { current = false; };
+    }, [userId, version, session.access_token]);
+
+    useEffect(() => {
+        let current = true;
+        readIncomingInvites().then(result => {
+            if (current) { setInvitations(result); setInvitationProblem(''); }
+        }, error => { if (current) setInvitationProblem(errorMessage(error)); });
         return () => { current = false; };
     }, [userId, version, session.access_token]);
 
@@ -166,12 +178,21 @@ function SignedIn({ session }: { session: Session }) {
         if (error) throw error;
     }
 
-    const joinDialog = joining && <Dialog title="Join a household" close={() => setJoining(false)} label="Join household"
-        submit={async form => {
-            if (!canAddProperty) throw new Error(additionalPropertyMessage);
-            rememberHousehold(await acceptInvite(field(form, 'code')));
-            setVersion(value => value + 1);
-        }}>
+    async function joinHousehold(code: string) {
+        if (!canAddProperty) throw new Error(additionalPropertyMessage);
+        rememberHousehold(await acceptInvite(code));
+        setVersion(value => value + 1);
+        setInvitations(items => items?.filter(invite => invite.code !== code) ?? null);
+        navigate('/overview');
+    }
+
+    const inbox = <>
+        {!!invitations?.length && <IncomingInvitations invites={invitations} canAccept={canAddProperty} accept={joinHousehold} />}
+        {invitationProblem && <Alert severity="error" action={<Button size="small" color="inherit"
+            onClick={refreshSubscription}>Retry</Button>}>Couldn’t load household invitations. {invitationProblem}</Alert>}
+    </>;
+    const joinDialog = joining && <Dialog title="Join with an invite code" close={() => setJoining(false)} label="Join household"
+        submit={form => joinHousehold(field(form, 'code'))}>
         <TextField label="Invite code" name="code" required autoFocus />
     </Dialog>;
     const household = availableHouseholds?.find(item => item.id === selected) ?? availableHouseholds?.[0];
@@ -180,7 +201,7 @@ function SignedIn({ session }: { session: Session }) {
             choose={id => { if (availableHouseholds.some(item => item.id === id)) rememberHousehold(id); }}
             create={create} email={email ?? ''} userId={userId} fullName={fullName}
             signOut={signOut} join={() => setJoining(true)} pro={pro} subscription={subscription}
-            retryPlan={refreshSubscription} />
+            retryPlan={refreshSubscription} inbox={inbox} inAppInvites={invitations !== null} refreshVersion={version} />
         {joinDialog}
     </>;
 
@@ -188,6 +209,7 @@ function SignedIn({ session }: { session: Session }) {
 
     return <AccountFrame title={households ? 'Set up your household' : 'Your households'}>
         {problem && <Alert severity="error">{problem}</Alert>}
+        {households && inbox}
         {households ? <Stack component="form" spacing={1.75} onSubmit={async event => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -198,8 +220,7 @@ function SignedIn({ session }: { session: Session }) {
         }}>
             <TextField label="Household name" name="name" required autoFocus placeholder="e.g. Our home" />
             <Button type="submit" variant="contained" loading={pending}>{pending ? 'Creating…' : 'Create household'}</Button>
-            <Typography variant="body2" color="text.secondary">Joining someone else’s household? Ask its owner for an invite code.</Typography>
-            <Button variant="outlined" onClick={() => setJoining(true)}>Join a household</Button>
+            <Button onClick={() => setJoining(true)}>Join with an invite code</Button>
         </Stack> : <Button variant="outlined" onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}
         <Stack direction="row" sx={{ gap: 0.5, alignItems: 'center', flexWrap: 'wrap' }}>
             {households && !isSelfHosted && pathname !== '/settings' &&

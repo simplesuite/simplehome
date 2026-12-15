@@ -93,6 +93,7 @@ For an existing Supabase project, apply the pending simpleHome SQL migrations in
 |---|---|
 | [`20261215000100_simplehome.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/main/supabase/migrations/20261215000100_simplehome.sql) | Creates the household, work history, asset, project, and reminder schema |
 | [`20261215000200_simplehome_delete_projects.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/main/supabase/migrations/20261215000200_simplehome_delete_projects.sql) | Enables project deletion and keeps linked work entries in History |
+| [`20261215000400_simplehome_member_invitations.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/supabase/migrations/20261215000400_simplehome_member_invitations.sql) | Lets household owners find SimpleSuite accounts and send in-app invitations |
 
 simpleHome checks backend settings in this order.
 
@@ -109,7 +110,7 @@ Use the [simplesuite-selfhost](https://github.com/simplesuite/simplesuite-selfho
 
 Build with `npm run build` and serve `dist/`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` to select a backend at build time. For confirmation and password reset emails, add your public site URL and its `/reset-password` route to your Supabase Auth redirect allow list. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
 
-For the SimpleSuite cloud backend, apply the [cloud Pro migration](supabase/cloud/20261215000300_simplehome_pro.sql) after the shared migrations and before deploying the app update. It uses the cloud `public.user_entitlements` table with `user_id`, `app_key`, `plan`, and `status` columns. Active and trialing `simplehome` Pro entitlements unlock Pro access. Self-hosted backends use the shared migrations and have full access.
+For the SimpleSuite cloud backend, apply the shared migrations and the [cloud Pro migration](supabase/cloud/20261215000300_simplehome_pro.sql) in timestamp order before deploying the app update. The Pro migration uses the cloud `public.user_entitlements` table with `user_id`, `app_key`, `plan`, and `status` columns. Active and trialing `simplehome` Pro entitlements unlock Pro access. Self-hosted backends use the shared migrations and have full access.
 
 Cloud users can upgrade or manage billing in **Settings → Subscription**. Both Stripe Edge Functions look up the plan in the shared `app_plans` table. Add an active row with `app_key = simplehome`, `plan = pro`, the $5/month Stripe Price ID in `stripe_price_id`, and `https://home.simplesuite.dev/settings` in `settings_url`. The billing webhook writes the `simplehome` entitlement, including `current_period_end` and `cancel_at_period_end`.
 
