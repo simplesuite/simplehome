@@ -1,18 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-    <title>simpleHome</title>
-    <defs>
-        <linearGradient id="leaf-fill" x1="8.8652716" y1="24.081125" x2="45.625179" y2="24.081125"
-            gradientUnits="userSpaceOnUse" gradientTransform="matrix(9.4923463,0,0,9.4923463,9.913259,1.9826518)">
-            <stop offset="0" stop-color="#79a985"/>
-            <stop offset="1" stop-color="#c4e6c7"/>
-        </linearGradient>
-    </defs>
-    <rect width="512" height="512" rx="272.43036" fill="#79a985"/>
-    <g stroke="#202023" stroke-linecap="round" stroke-linejoin="round">
-        <path fill="url(#leaf-fill)" stroke-width="23.2562"
-            d="m 108.05801,303.90251 c 0,0 -22.028745,-99.26189 62.80824,-170.79112 84.83699,-71.529215 260.51041,-14.2822 260.51041,-14.2822 0,0 -35.07362,22.84786 -53.83647,69.60484 -17.92637,44.67248 -31.32752,103.39481 -91.49088,149.56961 -48.84815,37.4905 -109.97551,26.8782 -140.92506,8.34183 -28.72104,-17.20167 -37.06624,-42.44296 -37.06624,-42.44296 z"/>
-        <path fill="none" stroke-width="2.45" transform="matrix(9.4923463,0,0,9.4923463,9.913259,1.9826518)"
-            d="m 7.1762295,41.390377 c 0,0 -0.2342568,-2.436292 1.7699259,-6.199424 C 14.406901,24.937643 24.852659,23.723989 24.852659,23.529528"/>
-        <path fill="none" stroke-width="18" transform="translate(297 178) rotate(-27) scale(0.92) translate(-262 -185)" d="M200 230 L255 176 C247 157 258 136 281 129 L279 150 L295 163 L318 154 C313 176 292 187 273 184 L218 246 Q210 253 201 246 Q192 238 200 230 Z"/>
-    </g>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="512"
+   height="512"
+   viewBox="0 0 512 512"
+   version="1.1"
+   id="svg4"
+   sodipodi:docname="simplehome.svg"
+   inkscape:version="1.4.3 (0d15f75042, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview4"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.5703125"
+     inkscape:cx="255.68159"
+     inkscape:cy="256"
+     inkscape:window-width="1920"
+     inkscape:window-height="1013"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g4" />
+  <title
+     id="title1">simpleHome</title>
+  <defs
+     id="defs2">
+    <linearGradient
+       id="leaf-fill"
+       x1="8.8652716"
+       y1="24.081125"
+       x2="45.625179"
+       y2="24.081125"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(9.4923463,0,0,9.4923463,9.913259,1.9826518)">
+      <stop
+         offset="0"
+         stop-color="#79a985"
+         id="stop1" />
+      <stop
+         offset="1"
+         stop-color="#c4e6c7"
+         id="stop2" />
+    </linearGradient>
+  </defs>
+  <rect
+     width="512"
+     height="512"
+     rx="272.43036"
+     fill="#79a985"
+     id="rect2" />
+  <g
+     stroke="#202023"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     id="g4">
+    <path
+       fill="url(#leaf-fill)"
+       stroke-width="23.2562"
+       d="m 108.05801,303.90251 c 0,0 -22.028745,-99.26189 62.80824,-170.79112 84.83699,-71.529215 260.51041,-14.2822 260.51041,-14.2822 0,0 -35.07362,22.84786 -53.83647,69.60484 -17.92637,44.67248 -31.32752,103.39481 -91.49088,149.56961 -48.84815,37.4905 -109.97551,26.8782 -140.92506,8.34183 -28.72104,-17.20167 -37.06624,-42.44296 -37.06624,-42.44296 z"
+       id="path2" />
+    <path
+       fill="none"
+       stroke-width="2.45"
+       transform="matrix(9.4923463,0,0,9.4923463,9.913259,1.9826518)"
+       d="m 7.1762295,41.390377 c 0,0 -0.2342568,-2.436292 1.7699259,-6.199424 C 14.406901,24.937643 24.852659,23.723989 24.852659,23.529528"
+       id="path3" />
+    <path
+       fill="none"
+       stroke-width="19.8282"
+       d="m 253.33364,296.54487 30.11057,-100.35924 c -19.36958,-18.25979 -19.04095,-50.81172 2.24831,-73.71519 l 9.5309,26.9411 24.78448,5.93122 20.17287,-25.35057 c 6.80258,30.03492 -10.06292,56.58569 -32.55203,64.76014 l -25.64507,110.14752 q -4.85672,13.55213 -18.62355,10.59819 -14.32501,-4.17748 -10.02648,-18.95317 z"
+       id="path4"
+       style="stroke-width:14.8956;stroke-dasharray:none" />
+  </g>
 </svg>
