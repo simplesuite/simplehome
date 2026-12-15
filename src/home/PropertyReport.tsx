@@ -52,7 +52,7 @@ export function PropertyReport({ households }: { households: Household[] }) {
     return <Surface component="section">
         <Stack spacing={2}>
             <SectionHeading title="Property report"><Button component={RouterLink} to="/settings">Back to settings</Button></SectionHeading>
-            <Stack component="form" direction={{ xs: 'column', sm: 'row' }} gap={1} alignItems={{ sm: 'center' }}
+            <Stack component="form" direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, alignItems: { sm: 'center' } }}
                 onSubmit={event => {
                     event.preventDefault();
                     const form = new FormData(event.currentTarget);

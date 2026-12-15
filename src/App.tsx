@@ -21,7 +21,7 @@ import { BackendConfigPage } from './BackendConfigPage';
 function AccountFrame({ title, children }: { title: string; children: ReactNode }) {
     return <Container component="main" maxWidth="xs" aria-labelledby="screen-heading" sx={{ pt: { xs: 4, sm: 9 }, pb: 4 }}>
         <ScreenHeading title={title} />
-        <Stack spacing={2} alignItems="flex-start">
+        <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
             <Brand />
             <Surface component="section" sx={{ width: '100%' }}>
                 <Stack spacing={1.75}>
@@ -197,7 +197,7 @@ function SignedIn({ session }: { session: Session }) {
             <Typography variant="body2" color="text.secondary">Joining someone else’s household? Ask its owner for an invite code.</Typography>
             <Button variant="outlined" onClick={() => setJoining(true)}>Join a household</Button>
         </Stack> : <Button variant="outlined" onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}
-        <Stack direction="row" gap={0.5} alignItems="center" flexWrap="wrap">
+        <Stack direction="row" sx={{ gap: 0.5, alignItems: 'center', flexWrap: 'wrap' }}>
             {households && !isSelfHosted && pathname !== '/settings' &&
                 <Button size="small" component={RouterLink} to="/settings">Subscription settings</Button>}
             <Button size="small" onClick={() => { void signOut().catch(error => setProblem(errorMessage(error))); }}>Sign out</Button>

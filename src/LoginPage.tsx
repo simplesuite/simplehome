@@ -57,7 +57,7 @@ export function LoginPage() {
         <Box component="form" onSubmit={signIn} sx={{ width: 300, maxWidth: '100%', px: 3, pt: 3, pb: 5 }}>
             <Grid container rowSpacing={2}>
                 <Grid size={12} sx={{ my: 5 }}>
-                    <Stack direction="row" alignItems="center">
+                    <Stack direction="row" sx={{ alignItems: 'center' }}>
                         <Box component="img" src="/simplehome.svg" alt="" width={50} height={50} />
                         <Typography variant="h5" component="span" color="text.secondary" sx={{ ml: 1, fontWeight: 100, letterSpacing: 0 }}>
                             simple

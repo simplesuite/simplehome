@@ -55,7 +55,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
                                     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
                                 }}>
                                 <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}><Icon fontSize="small" /></ListItemIcon>
-                                <Typography variant="body2" fontWeight={active ? 700 : 500}>{label}</Typography>
+                                <Typography variant="body2" sx={{ fontWeight: active ? 700 : 500 }}>{label}</Typography>
                             </ListItemButton>
                         </ListItem>;
                     })}
@@ -72,7 +72,7 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
                         bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 700 }}>
                     {initials || '?'}
                 </Avatar>
-                <Typography noWrap variant="body2" fontWeight={600} title={fullName || 'User'}>{fullName || 'User'}</Typography>
+                <Typography noWrap variant="body2" title={fullName || 'User'} sx={{ fontWeight: 600 }}>{fullName || 'User'}</Typography>
             </Box>
         </Box>
     </Box>;

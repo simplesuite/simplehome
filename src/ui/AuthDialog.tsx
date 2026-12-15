@@ -6,7 +6,7 @@ import { ScreenHeading } from './components';
 export function AuthDialog({ title, children }: { title: string; children: ReactNode }) {
     return <>
         <Box aria-hidden sx={{ minHeight: '100dvh', bgcolor: 'primary.light' }} />
-        <Dialog open disableEscapeKeyDown aria-labelledby="screen-heading" slotProps={{ paper: {
+        <Dialog open aria-labelledby="screen-heading" slotProps={{ paper: {
             sx: { borderRadius: '16px', borderStyle: 'solid', borderWidth: '1.4px 5px', borderColor: '#334155' },
         } }}>
             <ScreenHeading title={title} />

@@ -49,10 +49,10 @@ export function BackendConfigPage() {
         <Box component="form" onSubmit={saveConfiguration} sx={{ width: 360, maxWidth: '100%', px: 3, pt: 3, pb: 4 }}>
             <Grid container rowSpacing={2}>
                 <Grid size={12}>
-                    <Stack direction="row" alignItems="center" spacing={1}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                         <IconButton component={RouterLink} to="/login" aria-label="Back to login" size="small"><ArrowBack /></IconButton>
                         <Box component="img" src="/simplehome.svg" alt="" width={36} height={36} />
-                        <Typography variant="h6" fontWeight={500}>Backend Configuration</Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 500 }}>Backend Configuration</Typography>
                     </Stack>
                 </Grid>
                 {hasRuntimeConfig ? <Grid size={12}>

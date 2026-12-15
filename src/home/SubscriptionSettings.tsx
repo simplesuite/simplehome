@@ -56,7 +56,7 @@ export function SubscriptionSettings({ subscription, retry }: {
             </Alert>}
             {state === 'trialing' && endsOn && <Typography variant="body2" color="text.secondary">Trial ends on {endsOn}.</Typography>}
             {state === 'payment_due' && <Alert severity="warning">Update your payment method to restore Pro access.</Alert>}
-            {canOpenBilling && <Stack direction="row" gap={0.75} flexWrap="wrap">
+            {canOpenBilling && <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap' }}>
                 <Button variant={upgrade ? 'contained' : 'outlined'} loading={pending} onClick={openBilling}>
                     {upgrade ? 'Upgrade to Pro' : 'Manage subscription'}
                 </Button>
