@@ -29,10 +29,12 @@ import { useColorScheme, type Theme } from '@mui/material/styles';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import Add from '@mui/icons-material/Add';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import OpenInNew from '@mui/icons-material/OpenInNew';
 import { Brand, Progress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
 import { DesktopNavigation, FloatingTabBar } from './Navigation';
+import { downloadHistoryCsv, downloadHouseholdJson } from './exports';
 import { Editor, Dialog, field, requiredText, type EditorState } from './Editors';
 import {
     byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers,
@@ -234,7 +236,7 @@ function HistoryTable({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
     </Table>;
 }
 
-function History({ data, edit }: PageProps) {
+function History({ household, data, edit }: PageProps & { household: Household }) {
     const showTable = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
     const [search, setSearch] = useState('');
     const [area, setArea] = useState('');
@@ -267,9 +269,14 @@ function History({ data, edit }: PageProps) {
                     <option value="">All projects</option>{data.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </SelectField>
             </Box>
-            {showTable && <Typography role="status" variant="body2" color="text.secondary" sx={{ my: 1.5 }}>
-                {logs.length} {logs.length === 1 ? 'work entry' : 'work entries'}
-            </Typography>}
+            <Stack {...actions} justifyContent={showTable ? 'space-between' : 'flex-end'} sx={{ mb: 1 }}>
+                {showTable && <Typography role="status" variant="body2" color="text.secondary">
+                    {logs.length} {logs.length === 1 ? 'work entry' : 'work entries'}
+                </Typography>}
+                <Button size="small" startIcon={<DownloadOutlined />} disabled={!logs.length}
+                    aria-label="Export CSV for the current History filters"
+                    onClick={() => downloadHistoryCsv(household, logs, data)}>Export CSV</Button>
+            </Stack>
             {logs.length === 0
                 ? <Empty>{data.logs.length ? 'No work matches these filters.' : 'Your work history is empty. Log your first job or repair.'}</Empty>
                 : showTable
@@ -443,6 +450,35 @@ function Projects({ data, edit }: PageProps) {
     </>;
 }
 
+function HouseholdExport({ household }: { household: Household }) {
+    const [exporting, setExporting] = useState(false);
+    const [error, setError] = useState('');
+
+    async function exportHousehold() {
+        setExporting(true);
+        setError('');
+        try {
+            downloadHouseholdJson(household, await readHome(household.id));
+        } catch (problem) {
+            setError(errorMessage(problem));
+        } finally {
+            setExporting(false);
+        }
+    }
+
+    return <Surface component="section">
+        <Stack spacing={1.25} alignItems="flex-start">
+            <SectionHeading title="Household data" />
+            <Typography variant="body2" color="text.secondary">
+                Download work history, assets, projects, and maintenance reminders for {household.name}.
+            </Typography>
+            <Button variant="outlined" startIcon={<DownloadOutlined />} loading={exporting}
+                onClick={exportHousehold}>Export household JSON</Button>
+            {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+    </Surface>;
+}
+
 function Settings({ household, households, choose, create, email, userId, signOut, join }: WorkspaceProps) {
     const owner = household.owner_id === userId;
     const [addingHousehold, setAddingHousehold] = useState(false);
@@ -492,6 +528,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
                             : <Button size="small" color="error" onClick={() => setMemberAction(member)}>Remove</Button>}
                     </ListItem>)}</List>
                 </Surface>}
+                <HouseholdExport household={household} />
             </Stack>
             <Stack spacing={2} sx={{ minWidth: 0 }}>
                 <Surface component="section">
@@ -605,7 +642,7 @@ export function Workspace(props: WorkspaceProps) {
                     {pathname !== '/settings' && !data && !problem && <Progress label="Loading household…" />}
                     <Routes>
                         <Route path="/overview" element={data && <Overview data={data} edit={setEditor} />} />
-                        <Route path="/history" element={data && <History data={data} edit={setEditor} />} />
+                        <Route path="/history" element={data && <History household={household} data={data} edit={setEditor} />} />
                         <Route path="/maintenance" element={data && <Maintenance data={data} edit={setEditor} />} />
                         <Route path="/assets" element={data && <Assets data={data} edit={setEditor} />} />
                         <Route path="/projects" element={data && <Projects data={data} edit={setEditor} />} />
