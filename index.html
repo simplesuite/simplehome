@@ -9,6 +9,18 @@
     <link rel="icon" type="image/svg+xml" href="/simplehome.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>simpleHome</title>
+    <style>
+        html { background-color: #161719; }
+        html.light { background-color: #f8fafc; }
+    </style>
+    <script>
+        try {
+            const mode = localStorage.getItem('simplehome.mode');
+            if (mode === 'light' || (mode === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+                document.documentElement.classList.add('light');
+            }
+        } catch {}
+    </script>
 </head>
 <body>
     <noscript>Enable JavaScript to use simpleHome.</noscript>

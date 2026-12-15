@@ -32,7 +32,7 @@ import Add from '@mui/icons-material/Add';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import OpenInNew from '@mui/icons-material/OpenInNew';
-import { Brand, Progress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
+import { Brand, PageProgress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
 import { additionalPropertyMessage, type HomeSubscription } from '../lib/plan';
 import { DesktopNavigation, FloatingTabBar } from './Navigation';
 import { downloadHistoryCsv, downloadHouseholdJson } from './exports';
@@ -655,7 +655,7 @@ export function Workspace(props: WorkspaceProps) {
                 <Stack spacing={2}>
                     {needsHouseholdData && problem && <Alert severity="error" action={<Button size="small" color="inherit"
                         onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}>{problem}</Alert>}
-                    {needsHouseholdData && !data && !problem && <Progress label="Loading household…" />}
+                    {needsHouseholdData && !data && !problem && <PageProgress label="Loading household…" />}
                     <Routes>
                         <Route path="/overview" element={data && <Overview data={data} edit={setEditor} />} />
                         <Route path="/history" element={data && <History household={household} data={data} edit={setEditor} />} />

@@ -7,7 +7,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { Brand, Progress, ScreenHeading, Surface } from './ui/components';
+import { Brand, PageProgress, ScreenHeading, Surface } from './ui/components';
 import type { Session } from '@supabase/supabase-js';
 import { isSelfHosted, supabase } from './lib/supabase';
 import { additionalPropertyMessage, hasProAccess, readHomeSubscription, type HomeSubscription } from './lib/plan';
@@ -180,6 +180,8 @@ function SignedIn({ session }: { session: Session }) {
         {joinDialog}
     </>;
 
+    if (!households && !problem) return <PageProgress fullScreen label="Opening simpleHome…" />;
+
     return <AccountFrame title={households ? 'Set up your household' : 'Your households'}>
         {problem && <Alert severity="error">{problem}</Alert>}
         {households ? <Stack component="form" spacing={1.75} onSubmit={async event => {
@@ -194,8 +196,7 @@ function SignedIn({ session }: { session: Session }) {
             <Button type="submit" variant="contained" loading={pending}>{pending ? 'Creating…' : 'Create household'}</Button>
             <Typography variant="body2" color="text.secondary">Joining someone else’s household? Ask its owner for an invite code.</Typography>
             <Button variant="outlined" onClick={() => setJoining(true)}>Join a household</Button>
-        </Stack> : problem ? <Button variant="outlined" onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>
-            : <Progress label="Loading…" />}
+        </Stack> : <Button variant="outlined" onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}
         <Stack direction="row" gap={0.5} alignItems="center" flexWrap="wrap">
             {households && !isSelfHosted && pathname !== '/settings' &&
                 <Button size="small" component={RouterLink} to="/settings">Subscription settings</Button>}
@@ -215,7 +216,7 @@ export default function App() {
         return () => subscription.unsubscribe();
     }, []);
 
-    if (session === undefined) return <AccountFrame title="simpleHome"><Progress label="Opening your workspace…" /></AccountFrame>;
+    if (session === undefined) return <PageProgress fullScreen label="Opening simpleHome…" />;
     if (pathname === '/backend-config') return session ? <Navigate to="/settings" replace /> : <BackendConfigPage />;
     if (pathname === '/reset-password') return <AccountForm key="reset" mode="reset" session={session} />;
     if (!session) {

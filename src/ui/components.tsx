@@ -51,6 +51,15 @@ export function Progress({ label }: { label: string }) {
     </Stack>;
 }
 
+export function PageProgress({ label, fullScreen = false }: { label: string; fullScreen?: boolean }) {
+    return <Box component={fullScreen ? 'main' : 'div'} sx={{ display: 'grid', placeItems: 'center', minHeight: fullScreen ? '100dvh' : '60dvh' }}>
+        <Box role="status">
+            <CircularProgress aria-hidden />
+            <Box component="span" sx={visuallyHidden}>{label}</Box>
+        </Box>
+    </Box>;
+}
+
 export function SelectField({ children, ...props }: TextFieldProps) {
     return <TextField {...props} select slotProps={{ inputLabel: { shrink: true }, select: { native: true } }}>{children}</TextField>;
 }
