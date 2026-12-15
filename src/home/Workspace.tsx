@@ -641,7 +641,7 @@ export function Workspace(props: WorkspaceProps) {
             bgcolor: `rgba(${theme.vars!.palette.background.paperChannel} / 0.88)`,
             borderBottom: '1px solid', borderColor: 'divider',
         })}>
-            <Container maxWidth={false} sx={{ maxWidth: 1920,
+            <Container maxWidth={false} sx={{
                 pl: { xs: 'max(16px, env(safe-area-inset-left, 0px))', md: 3 },
                 pr: { xs: 'max(16px, env(safe-area-inset-right, 0px))', md: 3 },
             }}>
@@ -653,14 +653,15 @@ export function Workspace(props: WorkspaceProps) {
             </Container>
         </AppBar>
         <Box sx={{
-            display: { md: 'grid' }, gridTemplateColumns: { md: '176px minmax(0, 1fr)', lg: '208px minmax(0, 1fr)' },
+            '--workspace-sidebar-width': { md: '176px', lg: '208px' },
+            display: { md: 'grid' }, gridTemplateColumns: { md: 'var(--workspace-sidebar-width) minmax(0, 1fr)' },
             minHeight: { xs: isInstalled ? '100dvh' : 'calc(100dvh - var(--workspace-top-offset))',
-                md: 'calc(100dvh - var(--workspace-top-offset))' }, maxWidth: 1920, mx: 'auto',
+                md: 'calc(100dvh - var(--workspace-top-offset))' },
         }}>
             <DesktopNavigation household={household.name} userId={props.userId} fullName={props.fullName} />
             <Container maxWidth={false} component="main" id="workspace-content"
                 aria-labelledby="screen-heading" tabIndex={-1} sx={{
-                maxWidth: { xs: 900, md: 'none' },
+                maxWidth: { xs: 900, md: 'calc(1920px - var(--workspace-sidebar-width))' },
                 pt: { xs: isInstalled ? 'calc(16px + env(safe-area-inset-top, 0px))' : 2,
                     sm: isInstalled ? 'calc(24px + env(safe-area-inset-top, 0px))' : 3, md: 3 },
                 pl: { xs: 'max(16px, env(safe-area-inset-left, 0px))', md: 3, lg: 4 },
