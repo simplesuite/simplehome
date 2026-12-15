@@ -15,7 +15,7 @@ import Add from '@mui/icons-material/Add';
 import Close from '@mui/icons-material/Close';
 import { SelectField, dialogRows, fieldColumns } from '../ui/components';
 import {
-    changeReminder, daysAfter, effectiveDue, errorMessage, money, moneyInput, parseMoney, saveAsset,
+    changeReminder, daysAfter, deleteProject, effectiveDue, errorMessage, money, moneyInput, parseMoney, saveAsset,
     saveLog, saveProject, saveReminder, today,
     type Asset, type HomeData, type LogInput, type Project, type Reminder, type WorkLog,
 } from './data';
@@ -24,12 +24,13 @@ export type EditorState =
     | { kind: 'log'; log?: WorkLog; reminder?: Reminder; asset?: Asset; project?: Project }
     | { kind: 'asset'; asset?: Asset }
     | { kind: 'project'; project?: Project }
+    | { kind: 'delete-project'; project: Project }
     | { kind: 'reminder'; reminder?: Reminder; asset?: Asset; title?: string; annual?: boolean }
     | { kind: 'delay' | 'dismiss'; reminder: Reminder };
 
-export function Dialog({ title, close, submit, children, label = 'Save' }: {
+export function Dialog({ title, close, submit, children, label = 'Save', destructive = false }: {
     title: string; close: () => void; submit: (form: FormData) => Promise<void>;
-    children: ReactNode; label?: string;
+    children: ReactNode; label?: string; destructive?: boolean;
 }) {
     const titleId = useId();
     const [error, setError] = useState('');
@@ -61,8 +62,10 @@ export function Dialog({ title, close, submit, children, label = 'Save' }: {
                 {error && <Alert severity="error" sx={{ mt: 1.75 }}>{error}</Alert>}
             </DialogContent>
             <DialogActions>
-                <Button disabled={pending} onClick={close}>Cancel</Button>
-                <Button type="submit" variant="contained" loading={pending}>{pending ? 'Saving…' : label}</Button>
+                <Button autoFocus={destructive} disabled={pending} onClick={close}>Cancel</Button>
+                <Button type="submit" variant="contained" color={destructive ? 'error' : 'primary'} loading={pending}>
+                    {pending ? (destructive ? 'Deleting…' : 'Saving…') : label}
+                </Button>
             </DialogActions>
         </Box>
     </MuiDialog>;
@@ -296,6 +299,14 @@ export function Editor({ state, data, household, close, saved }: {
         case 'log': return <LogEditor state={state} data={data} {...handlers} />;
         case 'asset': return <AssetEditor asset={state.asset} {...handlers} />;
         case 'project': return <ProjectEditor project={state.project} {...handlers} />;
+        case 'delete-project': return <Dialog title="Delete project" label="Delete project" destructive close={close}
+            submit={async () => {
+                await deleteProject(state.project);
+                saved();
+            }}>
+            <Typography>Delete “{state.project.name}”? This permanently removes the project and its checklist.
+                Linked work entries stay in History.</Typography>
+        </Dialog>;
         case 'reminder': return <ReminderEditor state={state} data={data} {...handlers} />;
         case 'delay':
         case 'dismiss': {

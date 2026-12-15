@@ -72,6 +72,12 @@ export const saveLog = (household: string, input: LogInput, id?: string) => save
 export const saveAsset = (household: string, input: AssetInput, id?: string) => save('home_assets', household, input, id);
 export const saveProject = (household: string, input: ProjectInput, id?: string) => save('home_projects', household, input, id);
 
+export async function deleteProject(project: Project) {
+    const { error } = await supabase.from('home_projects').delete()
+        .eq('household_id', project.household_id).eq('id', project.id);
+    if (error) throw error;
+}
+
 export async function saveReminder(household: string, input: ReminderInput, previous?: Reminder) {
     if (!previous) return save('home_reminders', household, { ...input, due_on: input.first_due_on });
     const scheduleChanged = input.first_due_on !== previous.first_due_on

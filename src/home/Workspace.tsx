@@ -431,8 +431,11 @@ function Projects({ data, edit }: PageProps) {
                             <Typography variant="body2" color={step.done ? 'text.secondary' : 'text.primary'}>{step.label}</Typography>
                         </ListItem>)}
                     </List>}
-                    <Button size="small" variant="contained" onClick={() => edit({ kind: 'log', project })}
-                        sx={{ alignSelf: 'flex-start' }}>Log project work</Button>
+                    <Stack {...actions} justifyContent="space-between">
+                        <Button size="small" variant="contained" onClick={() => edit({ kind: 'log', project })}>Log project work</Button>
+                        <Button size="small" color="error" aria-label={`Delete project ${project.name}`}
+                            onClick={() => edit({ kind: 'delete-project', project })}>Delete project</Button>
+                    </Stack>
                     <LinkedHistory logs={logs} data={data} edit={edit} />
                 </Stack>
             </Surface>;
