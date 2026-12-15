@@ -1,0 +1,659 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link as RouterLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import Alert from '@mui/material/Alert';
+import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import ButtonBase from '@mui/material/ButtonBase';
+import Chip from '@mui/material/Chip';
+import Container from '@mui/material/Container';
+import Link from '@mui/material/Link';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import Stack from '@mui/material/Stack';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Toolbar from '@mui/material/Toolbar';
+import Typography from '@mui/material/Typography';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useColorScheme, type Theme } from '@mui/material/styles';
+import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
+import FolderOutlined from '@mui/icons-material/FolderOutlined';
+import Add from '@mui/icons-material/Add';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import OpenInNew from '@mui/icons-material/OpenInNew';
+import { Brand, Progress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
+import { DesktopNavigation, FloatingTabBar } from './Navigation';
+import { downloadHistoryCsv, downloadHouseholdJson } from './exports';
+import { Editor, Dialog, field, requiredText, type EditorState } from './Editors';
+import {
+    byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers,
+    removeMember, today, type Household, type HomeData, type Member, type Project, type Reminder, type WorkLog,
+} from './data';
+
+type OpenEditor = (state: EditorState) => void;
+type PageProps = { data: HomeData; edit: OpenEditor };
+
+const grid = {
+    display: 'grid', gap: 2, alignItems: 'start',
+    gridTemplateColumns: {
+        xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))',
+    },
+};
+const splitColumns = {
+    display: 'grid', gap: 2, alignItems: 'start',
+    gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' },
+};
+
+const row = {
+    gap: 1.25, alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap',
+    py: 1.5, overflowWrap: 'anywhere',
+    '& + .MuiListItem-root': { borderTop: '1px solid', borderColor: 'divider' },
+};
+const noteStyle = { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' };
+const actions = { direction: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 0.5 } as const;
+
+function Empty({ children }: { children: string }) {
+    return <Typography color="text.secondary" variant="body2" sx={{ py: 1.5 }}>{children}</Typography>;
+}
+
+function PageActions({ children }: { children: ReactNode }) {
+    return <Stack {...actions} justifyContent="flex-end">{children}</Stack>;
+}
+
+function EntryButton({ children, onClick }: { children: string; onClick: () => void }) {
+    return <ButtonBase onClick={onClick} sx={{
+        borderRadius: 1, fontWeight: 700, textAlign: 'left', lineHeight: 1.4,
+        '&:hover, &.Mui-focusVisible': { color: 'primary.main', textDecoration: 'underline' },
+    }}>{children}</ButtonBase>;
+}
+
+function LogDetails({ log }: { log: WorkLog }) {
+    return <>
+        {log.notes && <Typography variant="body2" sx={noteStyle}>{log.notes}</Typography>}
+        {log.cost_items.length > 0 && <Stack component="ul" sx={{
+            listStyle: 'none', borderLeft: '2px solid', borderColor: 'divider', m: 0, pl: 1.25,
+        }}>
+            {log.cost_items.map((item, index) => <Typography component="li" variant="caption"
+                color="text.secondary" key={index}>{item.label} · {money(item.cents)}</Typography>)}
+        </Stack>}
+    </>;
+}
+
+function LogRows({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
+    return <List disablePadding>
+        {logs.map(log => {
+            const asset = data.assets.find(item => item.id === log.asset_id);
+            const project = data.projects.find(item => item.id === log.project_id);
+            const names = [log.area, asset?.name, project?.name].filter(Boolean);
+            return <ListItem disableGutters key={log.id} sx={row}>
+                <Stack spacing={0.5} alignItems="flex-start" sx={{ flex: '1 1 12rem', minWidth: 0 }}>
+                    <EntryButton onClick={() => edit({ kind: 'log', log })}>{log.title}</EntryButton>
+                    <Typography variant="body2" color="text.secondary">{[dateLabel(log.worked_on), ...names].join(' · ')}</Typography>
+                    <LogDetails log={log} />
+                </Stack>
+                {log.cost_cents !== null && <Chip size="small" variant="outlined" color="primary" label={money(log.cost_cents)} />}
+            </ListItem>;
+        })}
+    </List>;
+}
+
+function ReminderRows({ reminders, data, edit }: PageProps & { reminders: Reminder[] }) {
+    return <List disablePadding>
+        {reminders.map(reminder => {
+            const asset = data.assets.find(item => item.id === reminder.asset_id);
+            const previous = data.logs.find(log => log.reminder_id === reminder.id);
+            const due = effectiveDue(reminder);
+            const status = reminder.closed ? 'Closed' : due < today() ? 'Overdue' : reminder.snoozed_until ? 'Delayed until' : 'Due';
+            return <ListItem disableGutters key={reminder.id} sx={row}>
+                <Stack spacing={0.5} alignItems="flex-start" sx={{ flex: '1 1 12rem', minWidth: 0 }}>
+                    <EntryButton onClick={() => edit({ kind: 'reminder', reminder })}>{reminder.title}</EntryButton>
+                    <Typography variant="body2" color="text.secondary">
+                        <Box component="span" sx={{ color: status === 'Overdue' ? 'error.main' : 'inherit' }}>
+                            {status}{!reminder.closed && ' ' + dateLabel(due)}
+                        </Box>{[reminder.area, asset?.name].filter(Boolean).map((part, index) => <span key={index}> · {part}</span>)}
+                    </Typography>
+                    {previous && <Typography variant="caption" color="text.secondary" sx={noteStyle}>
+                        Last logged {dateLabel(previous.worked_on)}{previous.cost_cents !== null && ' · ' + money(previous.cost_cents)}
+                        {previous.notes && ' · ' + previous.notes}
+                    </Typography>}
+                </Stack>
+                {!reminder.closed && <Stack {...actions}>
+                    <Button size="small" variant="outlined" onClick={() => edit({ kind: 'log', reminder })}>Complete</Button>
+                    <Button size="small" onClick={() => edit({ kind: 'delay', reminder })}>Delay</Button>
+                    <Button size="small" color="inherit" onClick={() => edit({ kind: 'dismiss', reminder })}>Dismiss</Button>
+                </Stack>}
+            </ListItem>;
+        })}
+    </List>;
+}
+
+function projectSpending(project: Project, logs: WorkLog[]) {
+    const amounts = logs.filter(log => log.project_id === project.id && log.cost_cents !== null);
+    if (!amounts.length) return null;
+    return amounts.reduce((sum, log) => sum + (log.cost_cents ?? 0), 0);
+}
+
+function Overview({ data, edit }: PageProps) {
+    const upcoming = data.reminders.filter(item => !item.closed).sort(byDue).slice(0, 4);
+    const activeProjects = data.projects.filter(item => item.status !== 'complete').slice(0, 4);
+    return <Stack spacing={2} useFlexGap>
+        <Stack component="nav" aria-label="Home sections" {...actions} sx={{ display: { md: 'none' } }}>
+            <Button component={RouterLink} to="/assets" variant="outlined" size="small"
+                startIcon={<Inventory2Outlined />}>Assets</Button>
+            <Button component={RouterLink} to="/projects" variant="outlined" size="small"
+                startIcon={<FolderOutlined />}>Projects</Button>
+        </Stack>
+        <Box sx={{
+            ...splitColumns,
+            gridTemplateAreas: { xs: '"upcoming" "history" "projects"', md: '"upcoming history" "projects projects"', lg: '"upcoming history" "projects history"' },
+            gridTemplateColumns: { ...splitColumns.gridTemplateColumns, md: 'repeat(2, minmax(0, 1fr))' },
+            gridTemplateRows: { lg: 'min-content 1fr' },
+        }}>
+            <Surface component="section" sx={{ gridArea: 'upcoming' }}>
+                <SectionHeading title="Upcoming maintenance"><Button size="small" component={RouterLink} to="/maintenance">View all</Button></SectionHeading>
+                {upcoming.length ? <ReminderRows reminders={upcoming} data={data} edit={edit} />
+                    : <Empty>No upcoming reminders. Add one when there’s something you want to remember.</Empty>}
+            </Surface>
+            <Surface component="section" sx={{ gridArea: 'history' }}>
+                <SectionHeading title="Recent work"><Button size="small" component={RouterLink} to="/history">History</Button></SectionHeading>
+                {data.logs.length ? <LogRows logs={data.logs.slice(0, 5)} data={data} edit={edit} />
+                    : <Empty>Work you log will show up here.</Empty>}
+            </Surface>
+            <Surface component="section" sx={{ gridArea: 'projects' }}>
+                <SectionHeading title="Active projects" />
+                {activeProjects.length ? <List disablePadding>
+                    {activeProjects.map(project => {
+                        const spent = projectSpending(project, data.logs);
+                        return <ListItem disableGutters sx={row} key={project.id}>
+                            <Link component={RouterLink} underline="hover" to={`/projects#${project.id}`}>{project.name}</Link>
+                            {spent !== null && <Chip size="small" variant="outlined" color="primary" label={`${money(spent)} spent`} />}
+                        </ListItem>;
+                    })}
+                </List> : <Empty>Add a project to track work that takes several steps.</Empty>}
+            </Surface>
+        </Box>
+    </Stack>;
+}
+
+function HistoryTable({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
+    return <Table aria-label="Work history" sx={{
+        tableLayout: 'fixed',
+        '& .MuiTableCell-root': { px: 1.25, verticalAlign: 'top', overflowWrap: 'anywhere', borderColor: 'divider' },
+        '& .MuiTableCell-head': { bgcolor: 'action.hover', fontWeight: 700 },
+    }}>
+        <TableHead>
+            <TableRow>
+                <TableCell scope="col" sx={{ width: '14%' }}>Date</TableCell>
+                <TableCell scope="col" sx={{ width: '42%' }}>Work</TableCell>
+                <TableCell scope="col" sx={{ width: '14%' }}>Area</TableCell>
+                <TableCell scope="col" sx={{ width: '18%' }}>Asset or project</TableCell>
+                <TableCell scope="col" sx={{ width: '12%' }} align="right">Cost (USD)</TableCell>
+            </TableRow>
+        </TableHead>
+        <TableBody>
+            {logs.map(log => {
+                const asset = data.assets.find(item => item.id === log.asset_id);
+                const project = data.projects.find(item => item.id === log.project_id);
+                return <TableRow hover key={log.id} onClick={event => {
+                    if (event.detail > 0 && window.getSelection()?.isCollapsed === false) return;
+                    edit({ kind: 'log', log });
+                }} sx={{
+                    cursor: 'pointer',
+                    '&:focus-within': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+                }}>
+                    <TableCell><time dateTime={log.worked_on}>{dateLabel(log.worked_on)}</time></TableCell>
+                    <TableCell component="th" scope="row">
+                        <Stack spacing={0.5} alignItems="flex-start">
+                            <Typography variant="body2" fontWeight={700}>{log.title}</Typography>
+                            <Box component="button" type="button" aria-label={`Edit work entry: ${log.title}`} sx={visuallyHidden} />
+                            <LogDetails log={log} />
+                        </Stack>
+                    </TableCell>
+                    <TableCell>{log.area || '—'}</TableCell>
+                    <TableCell>
+                        {asset && <Typography variant="body2">{asset.name}</Typography>}
+                        {project && <Typography variant="body2">{project.name}</Typography>}
+                        {!asset && !project && '—'}
+                    </TableCell>
+                    <TableCell align="right" aria-label={log.cost_cents === null ? 'Cost not recorded' : undefined}
+                        sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {log.cost_cents === null ? '—' : money(log.cost_cents)}
+                    </TableCell>
+                </TableRow>;
+            })}
+        </TableBody>
+    </Table>;
+}
+
+function History({ household, data, edit }: PageProps & { household: Household }) {
+    const showTable = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
+    const [search, setSearch] = useState('');
+    const [area, setArea] = useState('');
+    const [asset, setAsset] = useState('');
+    const [project, setProject] = useState('');
+    const areas = [...new Set(data.logs.map(log => log.area).filter(Boolean))].sort();
+    const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const logs = data.logs.filter(log => {
+        if ((area && log.area !== area) || (asset && log.asset_id !== asset) || (project && log.project_id !== project)) return false;
+        const text = [
+            log.title, log.notes, log.area, ...log.cost_items.map(item => item.label),
+            data.assets.find(item => item.id === log.asset_id)?.name, data.projects.find(item => item.id === log.project_id)?.name,
+        ].join(' ').toLowerCase();
+        return terms.every(term => text.includes(term));
+    });
+    return <>
+        <Surface component="section">
+            <Box sx={{ display: 'grid', gap: 1.25, mb: 1, gridTemplateColumns: {
+                xs: 'repeat(2, minmax(0, 1fr))', sm: 'minmax(12rem, 1.65fr) repeat(3, minmax(0, 1fr))',
+            } }}>
+                <TextField label="Search" type="search" value={search} onChange={event => setSearch(event.target.value)}
+                    placeholder="Work, materials, or notes" sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
+                <SelectField label="Area" value={area} onChange={event => setArea(event.target.value)}>
+                    <option value="">All areas</option>{areas.map(name => <option key={name}>{name}</option>)}
+                </SelectField>
+                <SelectField label="Asset" value={asset} onChange={event => setAsset(event.target.value)}>
+                    <option value="">All assets</option>{data.assets.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </SelectField>
+                <SelectField label="Project" value={project} onChange={event => setProject(event.target.value)}>
+                    <option value="">All projects</option>{data.projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </SelectField>
+            </Box>
+            <Stack {...actions} justifyContent={showTable ? 'space-between' : 'flex-end'} sx={{ mb: 1 }}>
+                {showTable && <Typography role="status" variant="body2" color="text.secondary">
+                    {logs.length} {logs.length === 1 ? 'work entry' : 'work entries'}
+                </Typography>}
+                <Button size="small" startIcon={<DownloadOutlined />} disabled={!logs.length}
+                    aria-label="Export CSV for the current History filters"
+                    onClick={() => downloadHistoryCsv(household, logs, data)}>Export CSV</Button>
+            </Stack>
+            {logs.length === 0
+                ? <Empty>{data.logs.length ? 'No work matches these filters.' : 'Your work history is empty. Log your first job or repair.'}</Empty>
+                : showTable
+                    ? <HistoryTable logs={logs} data={data} edit={edit} />
+                    : <LogRows logs={logs} data={data} edit={edit} />}
+        </Surface>
+    </>;
+}
+
+function Maintenance({ data, edit }: PageProps) {
+    const active = data.reminders.filter(item => !item.closed).sort(byDue);
+    const closed = data.reminders.filter(item => item.closed);
+    const suggestions = [
+        'Check gutters for clogs', 'Close hose bibs for winter', 'Flush the hot water tank',
+    ].filter(title => !data.reminders.some(item => item.title.toLowerCase() === title.toLowerCase()));
+    return <>
+        <PageActions>
+            <Button variant="contained" startIcon={<Add />} onClick={() => edit({ kind: 'reminder' })}>Add reminder</Button>
+        </PageActions>
+        <Box sx={{
+            ...splitColumns,
+            gridTemplateAreas: suggestions.length > 0
+                ? { xs: '"scheduled" "suggestions" "closed"', lg: '"scheduled suggestions" "closed suggestions"' }
+                : '"scheduled" "closed"',
+            ...(suggestions.length === 0 && { gridTemplateColumns: 'minmax(0, 1fr)' }),
+            gridTemplateRows: { lg: 'min-content 1fr' },
+        }}>
+            <Surface component="section" sx={{ gridArea: 'scheduled' }}>
+                <SectionHeading title="Scheduled" />
+                {active.length ? <ReminderRows reminders={active} data={data} edit={edit} /> : <Empty>No maintenance is scheduled.</Empty>}
+            </Surface>
+            {suggestions.length > 0 && <Surface component="section" sx={{ gridArea: 'suggestions' }}>
+                <SectionHeading title="Suggestions" />
+                <List disablePadding>{suggestions.map(title => <ListItem disableGutters sx={row} key={title}>
+                    <Typography>{title}</Typography>
+                    <Button size="small" variant="outlined" onClick={() => edit({ kind: 'reminder', title, annual: true })}>Set reminder</Button>
+                </ListItem>)}</List>
+            </Surface>}
+            {closed.length > 0 && <Surface component="section" sx={{ gridArea: 'closed' }}>
+                <SectionHeading title="Closed reminders" /><ReminderRows reminders={closed} data={data} edit={edit} />
+            </Surface>}
+        </Box>
+    </>;
+}
+
+function InfoGrid({ entries }: { entries: { label: string; value: string }[] }) {
+    if (!entries.length) return null;
+    return <Box component="dl" sx={{
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 7rem), 1fr))',
+        gap: 1.25, m: 0, px: 1.5, py: 1.25, bgcolor: 'action.hover', borderRadius: 3, overflowWrap: 'anywhere',
+    }}>
+        {entries.map(({ label, value }, index) => <Box key={index}>
+            <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
+            <Typography component="dd" variant="body2" fontWeight={700} sx={{ m: 0 }}>{value}</Typography>
+        </Box>)}
+    </Box>;
+}
+
+function LinkedHistory({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
+    if (!logs.length) return null;
+    return <Accordion disableGutters elevation={0} sx={{
+        '&::before': { display: 'none' }, borderTop: '1px solid', borderColor: 'divider',
+    }}>
+        <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: 0 }}>
+            <Typography variant="subtitle2">Work history ({logs.length})</Typography>
+        </AccordionSummary>
+        <AccordionDetails sx={{ px: 0, pt: 0, pb: 0 }}><LogRows logs={logs} data={data} edit={edit} /></AccordionDetails>
+    </Accordion>;
+}
+
+function DetailHeading({ icon, title, subtitle, edit }: {
+    icon: ReactNode; title: string; subtitle?: string; edit: () => void;
+}) {
+    return <Stack direction="row" alignItems="center" gap={1.5}>
+        <Box aria-hidden sx={{
+            display: 'grid', placeItems: 'center', width: 44, height: 44, flexShrink: 0,
+            borderRadius: '15px', bgcolor: 'action.selected', color: 'primary.main',
+        }}>{icon}</Box>
+        <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <Typography component="h2" variant="subtitle2" fontWeight={700}>{title}</Typography>
+            {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
+        </Box>
+        <Button size="small" onClick={edit}>Edit</Button>
+    </Stack>;
+}
+
+function Assets({ data, edit }: PageProps) {
+    const [search, setSearch] = useState('');
+    const assets = data.assets.filter(asset => [
+        asset.name, asset.area, asset.model, ...asset.specs.flatMap(spec => [spec.label, spec.value]),
+    ].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+    return <>
+        <Stack {...actions} gap={1.25}>
+            {data.assets.length > 0 && <TextField label="Find an asset" type="search" value={search}
+                onChange={event => setSearch(event.target.value)} placeholder="Search names, models, or specs"
+                sx={{ flex: '1 1 11rem', maxWidth: 360 }} />}
+            <Button variant="contained" startIcon={<Add />} sx={{ ml: 'auto' }}
+                onClick={() => edit({ kind: 'asset' })}>Add asset</Button>
+        </Stack>
+        {assets.length ? <Box sx={grid}>{assets.map(asset => {
+            const reminders = data.reminders.filter(item => item.asset_id === asset.id && !item.closed).sort(byDue);
+            const history = data.logs.filter(log => log.asset_id === asset.id);
+            const details = [...asset.specs];
+            if (asset.model) details.push({ label: 'Model', value: asset.model });
+            if (asset.installed_on) details.push({ label: 'Installed', value: dateLabel(asset.installed_on) });
+            if (history.length) details.push({ label: 'Last work', value: dateLabel(history[0].worked_on) });
+            return <Surface component="article" variant="outlined" key={asset.id} sx={{ borderRadius: '20px' }}>
+                <Stack spacing={1.25}>
+                    <DetailHeading icon={<Inventory2Outlined fontSize="small" />} title={asset.name} subtitle={asset.area}
+                        edit={() => edit({ kind: 'asset', asset })} />
+                    <InfoGrid entries={details} />
+                    {asset.notes && <Typography variant="body2" sx={noteStyle}>{asset.notes}</Typography>}
+                    {/^https?:\/\//i.test(asset.manual_url) && <Button href={asset.manual_url} target="_blank" rel="noreferrer"
+                        size="small" endIcon={<OpenInNew />} sx={{ alignSelf: 'flex-start' }}>Open manual</Button>}
+                    {reminders.length > 0 && <ReminderRows reminders={reminders} data={data} edit={edit} />}
+                    <Stack {...actions}>
+                        <Button size="small" variant="contained" aria-label={`Log work for ${asset.name}`}
+                            onClick={() => edit({ kind: 'log', asset })}>Log work</Button>
+                        <Button size="small" onClick={() => edit({ kind: 'reminder', asset })}>Add reminder</Button>
+                    </Stack>
+                    <LinkedHistory logs={history} data={data} edit={edit} />
+                </Stack>
+            </Surface>;
+        })}</Box> : <Surface><Empty>{data.assets.length ? 'No assets match that search.' : 'Add a furnace, appliance, or anything you maintain.'}</Empty></Surface>}
+    </>;
+}
+
+function Projects({ data, edit }: PageProps) {
+    const { hash } = useLocation();
+    useEffect(() => {
+        const id = hash.slice(1);
+        if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+    }, [hash, data.projects]);
+
+    return <>
+        <PageActions><Button variant="contained" startIcon={<Add />} onClick={() => edit({ kind: 'project' })}>Add project</Button></PageActions>
+        {data.projects.length ? <Box sx={grid}>{data.projects.map(project => {
+            const logs = data.logs.filter(log => log.project_id === project.id);
+            const spent = projectSpending(project, data.logs);
+            const details = [];
+            if (project.estimate_cents !== null) details.push({ label: 'Estimate', value: money(project.estimate_cents) });
+            if (project.estimate_cents !== null || spent !== null) details.push({ label: 'Logged spending', value: spent === null ? '—' : money(spent) });
+            if (spent !== null && project.estimate_cents !== null) details.push({
+                label: spent > project.estimate_cents ? 'Over estimate' : spent === project.estimate_cents ? 'Difference' : 'Under estimate',
+                value: money(Math.abs(project.estimate_cents - spent)),
+            });
+            return <Surface component="article" variant="outlined" key={project.id} id={project.id}
+                sx={{ borderRadius: '20px', scrollMarginTop: 80 }}>
+                <Stack spacing={1.25}>
+                    <DetailHeading icon={<FolderOutlined fontSize="small" />} title={project.name}
+                        subtitle={project.status === 'active' ? 'In progress' : project.status === 'planned' ? 'Planned' : 'Complete'}
+                        edit={() => edit({ kind: 'project', project })} />
+                    {project.notes && <Typography variant="body2" sx={noteStyle}>{project.notes}</Typography>}
+                    <InfoGrid entries={details} />
+                    {project.checklist.length > 0 && <List disablePadding>
+                        {project.checklist.map((step, index) => <ListItem disableGutters key={index} sx={{ py: 0.25, gap: 1 }}>
+                            <Box component="span" role="img" aria-label={step.done ? 'Complete' : 'Pending'}
+                                sx={{ color: 'primary.main' }}>{step.done ? '✓' : '○'}</Box>
+                            <Typography variant="body2" color={step.done ? 'text.secondary' : 'text.primary'}>{step.label}</Typography>
+                        </ListItem>)}
+                    </List>}
+                    <Stack {...actions} justifyContent="space-between">
+                        <Button size="small" variant="contained" onClick={() => edit({ kind: 'log', project })}>Log project work</Button>
+                        <Button size="small" color="error" aria-label={`Delete project ${project.name}`}
+                            onClick={() => edit({ kind: 'delete-project', project })}>Delete project</Button>
+                    </Stack>
+                    <LinkedHistory logs={logs} data={data} edit={edit} />
+                </Stack>
+            </Surface>;
+        })}</Box> : <Surface><Empty>No projects yet. Start one to track a checklist, estimate, and related work.</Empty></Surface>}
+    </>;
+}
+
+function HouseholdExport({ household }: { household: Household }) {
+    const [exporting, setExporting] = useState(false);
+    const [error, setError] = useState('');
+
+    async function exportHousehold() {
+        setExporting(true);
+        setError('');
+        try {
+            downloadHouseholdJson(household, await readHome(household.id));
+        } catch (problem) {
+            setError(errorMessage(problem));
+        } finally {
+            setExporting(false);
+        }
+    }
+
+    return <Surface component="section">
+        <Stack spacing={1.25} alignItems="flex-start">
+            <SectionHeading title="Household data" />
+            <Typography variant="body2" color="text.secondary">
+                Download work history, assets, projects, and maintenance reminders for {household.name}.
+            </Typography>
+            <Button variant="outlined" startIcon={<DownloadOutlined />} loading={exporting}
+                onClick={exportHousehold}>Export household JSON</Button>
+            {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
+    </Surface>;
+}
+
+function Settings({ household, households, choose, create, email, userId, signOut, join }: WorkspaceProps) {
+    const owner = household.owner_id === userId;
+    const [addingHousehold, setAddingHousehold] = useState(false);
+    const [members, setMembers] = useState<Member[]>([]);
+    const [version, setVersion] = useState(0);
+    const [memberAction, setMemberAction] = useState<'invite' | Member | null>(null);
+    const [invite, setInvite] = useState('');
+    const [error, setError] = useState('');
+    const { mode, setMode } = useColorScheme();
+
+    useEffect(() => {
+        if (!owner) return;
+        let current = true;
+        readMembers(household.id).then(result => {
+            if (current) { setMembers(result); setError(''); }
+        }, problem => { if (current) setError(errorMessage(problem)); });
+        return () => { current = false; };
+    }, [owner, household.id, version]);
+
+    return <>
+        <Box sx={splitColumns}>
+            <Stack spacing={2} sx={{ minWidth: 0 }}>
+                <Surface component="section">
+                    <Stack spacing={1.25}>
+                        <SectionHeading title="Household" />
+                        <SelectField label="Current household" value={household.id} onChange={event => choose(event.target.value)}
+                            sx={{ maxWidth: 360 }}>
+                            {households.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </SelectField>
+                        <Stack {...actions}>
+                            <Button variant="outlined" startIcon={<Add />} onClick={() => setAddingHousehold(true)}>New household</Button>
+                            <Button onClick={join}>Join a household</Button>
+                        </Stack>
+                    </Stack>
+                </Surface>
+                {owner && <Surface component="section">
+                    <SectionHeading title="Household members"><Button size="small" variant="outlined" onClick={() => setMemberAction('invite')}>Invite member</Button></SectionHeading>
+                    <Typography variant="body2" color="text.secondary">Members can view and edit this household’s records.</Typography>
+                    {invite && <Stack spacing={0.75} sx={{ mt: 1.75 }}>
+                        <TextField label="Invite code" value={invite} onFocus={event => event.currentTarget.querySelector('input')?.select()}
+                            slotProps={{ input: { readOnly: true } }} />
+                        <Typography variant="body2" color="text.secondary">Share this code with the person you invited. It works for their confirmed email and expires in seven days.</Typography>
+                    </Stack>}
+                    <List disablePadding>{members.map(member => <ListItem disableGutters key={member.user_id} sx={row}>
+                        <Typography variant="body2">{member.email}</Typography>
+                        {member.user_id === userId ? <Chip label="Owner" size="small" variant="outlined" />
+                            : <Button size="small" color="error" onClick={() => setMemberAction(member)}>Remove</Button>}
+                    </ListItem>)}</List>
+                </Surface>}
+                <HouseholdExport household={household} />
+            </Stack>
+            <Stack spacing={2} sx={{ minWidth: 0 }}>
+                <Surface component="section">
+                    <SectionHeading title="Appearance" />
+                    <ToggleButtonGroup size="small" exclusive value={mode ?? 'dark'} aria-label="Color mode"
+                        onChange={(_event, next: 'system' | 'light' | 'dark' | null) => { if (next) setMode(next); }}
+                        sx={{ mt: 1, '& .MuiToggleButton-root': { textTransform: 'none', px: 1.75 } }}>
+                        <ToggleButton value="light">Light</ToggleButton>
+                        <ToggleButton value="dark">Dark</ToggleButton>
+                        <ToggleButton value="system">System</ToggleButton>
+                    </ToggleButtonGroup>
+                </Surface>
+                <Surface component="section">
+                    <SectionHeading title="Account" />
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{email}</Typography>
+                    <Stack {...actions} sx={{ mt: 1 }}>
+                        <Button variant="outlined" onClick={() => { void signOut().catch(problem => setError(errorMessage(problem))); }}>Sign out</Button>
+                        <Button component={RouterLink} to="/backend-config">Backend settings</Button>
+                    </Stack>
+                </Surface>
+            </Stack>
+        </Box>
+        {error && <Alert severity="error">{error}</Alert>}
+        {addingHousehold && <Dialog title="New household" close={() => setAddingHousehold(false)} label="Create household"
+            submit={form => create(requiredText(form, 'name'))}>
+            <TextField label="Name" name="name" autoFocus required placeholder="e.g. Our home" />
+        </Dialog>}
+        {memberAction && <Dialog title={memberAction === 'invite' ? 'Invite a member' : 'Remove member'} close={() => setMemberAction(null)}
+            label={memberAction === 'invite' ? 'Create invite code' : 'Remove access'} submit={async form => {
+                if (memberAction === 'invite') setInvite(await createInvite(household.id, field(form, 'email')));
+                else {
+                    await removeMember(household.id, memberAction.user_id);
+                    setVersion(value => value + 1);
+                }
+            }}>
+            {memberAction === 'invite' ? <TextField label="SimpleSuite account email" name="email" type="email" autoFocus required />
+                : <Typography>{memberAction.email} will lose access to this household.</Typography>}
+        </Dialog>}
+    </>;
+}
+
+type WorkspaceProps = {
+    household: Household; households: Household[]; choose: (id: string) => void;
+    create: (name: string) => Promise<void>; email: string; userId: string; fullName: string; signOut: () => Promise<void>; join: () => void;
+};
+
+export function Workspace(props: WorkspaceProps) {
+    const { household } = props;
+    const [data, setData] = useState<HomeData | null>(null);
+    const [problem, setProblem] = useState('');
+    const [version, setVersion] = useState(0);
+    const [editor, setEditor] = useState<EditorState | null>(null);
+    const { pathname, hash } = useLocation();
+    const screenTitle = {
+        '/history': 'Work history',
+        '/maintenance': 'Maintenance',
+        '/assets': 'Assets',
+        '/projects': 'Projects',
+        '/settings': 'Settings',
+    }[pathname] ?? household.name;
+
+    useEffect(() => {
+        if (!hash) window.scrollTo(0, 0);
+    }, [pathname, hash]);
+    useEffect(() => {
+        let current = true;
+        readHome(household.id).then(result => {
+            if (current) { setData(result); setProblem(''); }
+        }, error => { if (current) setProblem(errorMessage(error)); });
+        return () => { current = false; };
+    }, [household.id, version]);
+
+    return <>
+        <Button component="a" href="#workspace-content" variant="contained" onClick={event => {
+            event.preventDefault();
+            const main = document.getElementById('workspace-content');
+            main?.focus({ preventScroll: true });
+            main?.scrollIntoView({ block: 'start' });
+        }} sx={theme => ({
+            position: 'fixed', top: 8, left: 8, zIndex: theme.zIndex.modal,
+            '&:not(:focus)': { clipPath: 'inset(50%)' },
+        })}>Skip to main content</Button>
+        <AppBar position="sticky" elevation={0} color="inherit" sx={theme => ({
+            pt: 'env(safe-area-inset-top, 0px)', backdropFilter: 'blur(12px)',
+            bgcolor: `rgba(${theme.vars!.palette.background.paperChannel} / 0.88)`,
+            borderBottom: '1px solid', borderColor: 'divider',
+        })}>
+            <Container maxWidth={false} sx={{ maxWidth: 1920, px: { md: 3 } }}>
+                <Toolbar disableGutters variant="dense" sx={{ minHeight: 48, justifyContent: 'space-between', gap: 1 }}>
+                    <Brand to="/overview" />
+                    <Button size="small" variant="contained" startIcon={<Add />} disabled={!data} sx={{ minHeight: 36 }}
+                        onClick={() => setEditor({ kind: 'log' })}>Log work</Button>
+                </Toolbar>
+            </Container>
+        </AppBar>
+        <Box sx={{
+            display: { md: 'grid' }, gridTemplateColumns: { md: '176px minmax(0, 1fr)', lg: '208px minmax(0, 1fr)' },
+            minHeight: 'calc(100dvh - 49px - env(safe-area-inset-top, 0px))', maxWidth: 1920, mx: 'auto',
+        }}>
+            <DesktopNavigation household={household.name} userId={props.userId} fullName={props.fullName} />
+            <Container maxWidth={false} component="main" id="workspace-content"
+                aria-labelledby="screen-heading" tabIndex={-1} sx={{
+                maxWidth: { xs: 900, md: 'none' }, pt: { xs: 2, sm: 3 }, px: { md: 3, lg: 4 },
+                pb: { xs: 'calc(88px + env(safe-area-inset-bottom, 0px))', md: 4 }, minWidth: 0,
+                scrollMarginTop: 'calc(49px + env(safe-area-inset-top, 0px))', outlineOffset: -2,
+            }}>
+                <ScreenHeading title={screenTitle} />
+                <Stack spacing={2}>
+                    {pathname !== '/settings' && problem && <Alert severity="error" action={<Button size="small" color="inherit"
+                        onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}>{problem}</Alert>}
+                    {pathname !== '/settings' && !data && !problem && <Progress label="Loading household…" />}
+                    <Routes>
+                        <Route path="/overview" element={data && <Overview data={data} edit={setEditor} />} />
+                        <Route path="/history" element={data && <History household={household} data={data} edit={setEditor} />} />
+                        <Route path="/maintenance" element={data && <Maintenance data={data} edit={setEditor} />} />
+                        <Route path="/assets" element={data && <Assets data={data} edit={setEditor} />} />
+                        <Route path="/projects" element={data && <Projects data={data} edit={setEditor} />} />
+                        <Route path="/settings" element={<Settings {...props} />} />
+                        <Route path="*" element={<Navigate to="/overview" replace />} />
+                    </Routes>
+                </Stack>
+            </Container>
+        </Box>
+        <FloatingTabBar />
+        {editor && data && <Editor state={editor} data={data} household={household.id} close={() => setEditor(null)}
+            saved={() => setVersion(value => value + 1)} />}
+    </>;
+}
