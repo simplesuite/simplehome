@@ -28,9 +28,9 @@ export type EditorState =
     | { kind: 'reminder'; reminder?: Reminder; asset?: Asset; title?: string; annual?: boolean }
     | { kind: 'delay' | 'dismiss'; reminder: Reminder };
 
-export function Dialog({ title, close, submit, children, label = 'Save', destructive = false }: {
+export function Dialog({ title, close, submit, children, label = 'Save', destructive = false, submitDisabled = false }: {
     title: string; close: () => void; submit: (form: FormData) => Promise<void>;
-    children: ReactNode; label?: string; destructive?: boolean;
+    children: ReactNode; label?: string; destructive?: boolean; submitDisabled?: boolean;
 }) {
     const titleId = useId();
     const [error, setError] = useState('');
@@ -38,6 +38,7 @@ export function Dialog({ title, close, submit, children, label = 'Save', destruc
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (submitDisabled || pending) return;
         const form = new FormData(event.currentTarget);
         setPending(true);
         setError('');
@@ -63,7 +64,7 @@ export function Dialog({ title, close, submit, children, label = 'Save', destruc
             </DialogContent>
             <DialogActions>
                 <Button autoFocus={destructive} disabled={pending} onClick={close}>Cancel</Button>
-                <Button type="submit" variant="contained" color={destructive ? 'error' : 'primary'} loading={pending}>
+                <Button type="submit" variant="contained" color={destructive ? 'error' : 'primary'} loading={pending} disabled={submitDisabled}>
                     {pending ? (destructive ? 'Deleting…' : 'Saving…') : label}
                 </Button>
             </DialogActions>

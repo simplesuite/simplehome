@@ -133,6 +133,8 @@ export async function createHousehold(name: string): Promise<string> {
 }
 
 export type Member = { user_id: string; email: string };
+export type InviteCandidate = Member & { full_name: string | null };
+export type IncomingInvite = { code: string; household_name: string; inviter_name: string | null };
 
 export async function readMembers(household: string): Promise<Member[]> {
     const { data, error } = await supabase.rpc('home_list_members', { p_household: household });
@@ -142,6 +144,30 @@ export async function readMembers(household: string): Promise<Member[]> {
 
 export async function createInvite(household: string, email: string): Promise<string> {
     const { data, error } = await supabase.rpc('home_create_invite', { p_household: household, p_email: email });
+    if (error) throw error;
+    return data;
+}
+
+export async function searchInviteCandidates(household: string, query: string): Promise<InviteCandidate[]> {
+    const { data, error } = await supabase.rpc('home_search_invite_candidates', { p_household: household, p_query: query });
+    if (error) throw error;
+    return data;
+}
+
+export async function inviteMember(household: string, user: string) {
+    const { error } = await supabase.rpc('home_invite_member', { p_household: household, p_user: user });
+    if (error) throw error;
+}
+
+export async function readOutgoingInvites(household: string): Promise<InviteCandidate[]> {
+    const { data, error } = await supabase.rpc('home_list_outgoing_invites', { p_household: household });
+    if (error) throw error;
+    return data;
+}
+
+export async function readIncomingInvites(): Promise<IncomingInvite[] | null> {
+    const { data, error } = await supabase.rpc('home_list_incoming_invites');
+    if (error?.code === 'PGRST202') return null;
     if (error) throw error;
     return data;
 }

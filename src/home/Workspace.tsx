@@ -40,9 +40,10 @@ import { downloadHistoryCsv, downloadHouseholdJson } from './exports';
 import { Editor, Dialog, field, requiredText, type EditorState } from './Editors';
 import { PropertyReport } from './PropertyReport';
 import { SubscriptionSettings } from './SubscriptionSettings';
+import { InviteMemberDialog } from './Invitations';
 import {
-    byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers,
-    removeMember, today, type Household, type HomeData, type Member, type Project, type Reminder, type WorkLog,
+    byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers, readOutgoingInvites,
+    removeMember, today, type Household, type HomeData, type InviteCandidate, type Member, type Project, type Reminder, type WorkLog,
 } from './data';
 
 type OpenEditor = (state: EditorState) => void;
@@ -483,10 +484,12 @@ function HouseholdExport({ household }: { household: Household }) {
     </Surface>;
 }
 
-function Settings({ household, households, choose, create, email, userId, signOut, join, pro, subscription, retryPlan }: WorkspaceProps) {
+function Settings({ household, households, choose, create, email, userId, signOut, join, pro, subscription, retryPlan,
+    inAppInvites, refreshVersion }: WorkspaceProps) {
     const owner = household.owner_id === userId;
     const [addingHousehold, setAddingHousehold] = useState(false);
     const [members, setMembers] = useState<Member[]>([]);
+    const [outgoingInvites, setOutgoingInvites] = useState<InviteCandidate[]>([]);
     const [version, setVersion] = useState(0);
     const [memberAction, setMemberAction] = useState<'invite' | Member | null>(null);
     const [invite, setInvite] = useState('');
@@ -496,11 +499,11 @@ function Settings({ household, households, choose, create, email, userId, signOu
     useEffect(() => {
         if (!owner) return;
         let current = true;
-        readMembers(household.id).then(result => {
-            if (current) { setMembers(result); setError(''); }
+        Promise.all([readMembers(household.id), pro && inAppInvites ? readOutgoingInvites(household.id) : []]).then(([members, invites]) => {
+            if (current) { setMembers(members); setOutgoingInvites(invites); setError(''); }
         }, problem => { if (current) setError(errorMessage(problem)); });
         return () => { current = false; };
-    }, [owner, household.id, version]);
+    }, [owner, household.id, version, pro, inAppInvites, refreshVersion]);
 
     return <>
         <Box sx={splitColumns}>
@@ -514,7 +517,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
                         </SelectField> : <Typography variant="body2">{household.name}</Typography>}
                         {pro ? <Stack direction="row" sx={actionStyles}>
                             <Button variant="outlined" startIcon={<Add />} onClick={() => setAddingHousehold(true)}>New household</Button>
-                            <Button onClick={join}>Join a household</Button>
+                            <Button onClick={join}>Join with an invite code</Button>
                         </Stack> : <>
                             <Typography variant="body2" color="text.secondary">{additionalPropertyMessage}</Typography>
                             <Button href="#subscription" sx={{ alignSelf: 'flex-start' }}>Subscription settings</Button>
@@ -535,6 +538,12 @@ function Settings({ household, households, choose, create, email, userId, signOu
                         <Typography variant="body2">{member.email}</Typography>
                         {member.user_id === userId ? <Chip label="Owner" size="small" variant="outlined" />
                             : <Button size="small" color="error" onClick={() => setMemberAction(member)}>Remove</Button>}
+                    </ListItem>)}{pro && inAppInvites && outgoingInvites.map(candidate => <ListItem disableGutters key={candidate.user_id} sx={row}>
+                        <Stack sx={{ minWidth: 0 }}>
+                            <Typography variant="body2">{candidate.full_name || candidate.email}</Typography>
+                            {candidate.full_name && <Typography variant="caption" color="text.secondary">{candidate.email}</Typography>}
+                        </Stack>
+                        <Chip label="Pending invitation" size="small" variant="outlined" />
                     </ListItem>)}</List>
                 </Surface>}
                 <HouseholdExport household={household} />
@@ -570,16 +579,18 @@ function Settings({ household, households, choose, create, email, userId, signOu
             submit={form => create(requiredText(form, 'name'))}>
             <TextField label="Name" name="name" autoFocus required placeholder="e.g. Our home" />
         </Dialog>}
-        {memberAction && (memberAction !== 'invite' || pro) && <Dialog title={memberAction === 'invite' ? 'Invite a member' : 'Remove member'} close={() => setMemberAction(null)}
-            label={memberAction === 'invite' ? 'Create invite code' : 'Remove access'} submit={async form => {
-                if (memberAction === 'invite') setInvite(await createInvite(household.id, field(form, 'email')));
-                else {
-                    await removeMember(household.id, memberAction.user_id);
-                    setVersion(value => value + 1);
-                }
+        {pro && memberAction === 'invite' && (inAppInvites ? <InviteMemberDialog household={household.id}
+            close={() => setMemberAction(null)} sent={() => setVersion(value => value + 1)} />
+            : <Dialog title="Invite a member" close={() => setMemberAction(null)} label="Create invite code"
+                submit={async form => setInvite(await createInvite(household.id, field(form, 'email')))}>
+                <TextField label="SimpleSuite account email" name="email" type="email" autoFocus required />
+            </Dialog>)}
+        {memberAction && memberAction !== 'invite' && <Dialog title="Remove member" close={() => setMemberAction(null)}
+            label="Remove access" submit={async () => {
+                await removeMember(household.id, memberAction.user_id);
+                setVersion(value => value + 1);
             }}>
-            {memberAction === 'invite' ? <TextField label="SimpleSuite account email" name="email" type="email" autoFocus required />
-                : <Typography>{memberAction.email} will lose access to this household.</Typography>}
+            <Typography>{memberAction.email} will lose access to this household.</Typography>
         </Dialog>}
     </>;
 }
@@ -588,6 +599,7 @@ type WorkspaceProps = {
     household: Household; households: Household[]; choose: (id: string) => void;
     create: (name: string) => Promise<void>; email: string; userId: string; fullName: string; signOut: () => Promise<void>; join: () => void;
     pro: boolean; subscription: HomeSubscription | null; retryPlan: () => void;
+    inbox: ReactNode; inAppInvites: boolean; refreshVersion: number;
 };
 
 export function Workspace(props: WorkspaceProps) {
@@ -671,6 +683,7 @@ export function Workspace(props: WorkspaceProps) {
             }}>
                 <ScreenHeading title={screenTitle} />
                 <Stack spacing={2}>
+                    {props.inbox}
                     {needsHouseholdData && problem && <Alert severity="error" action={<Button size="small" color="inherit"
                         onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}>{problem}</Alert>}
                     {needsHouseholdData && !data && !problem && <PageProgress label="Loading household…" />}
