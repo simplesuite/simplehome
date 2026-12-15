@@ -9,11 +9,12 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Brand, Progress, ScreenHeading, Surface } from './ui/components';
 import type { Session } from '@supabase/supabase-js';
-import { hasRuntimeConfig, resetBackend, saveBackend, supabase, SUPABASE_KEY, SUPABASE_URL } from './lib/supabase';
+import { hasRuntimeConfig, isSelfHosted, resetBackend, saveBackend, supabase, SUPABASE_KEY, SUPABASE_URL } from './lib/supabase';
 import { acceptInvite, createHousehold, errorMessage, readHouseholds, type Household } from './home/data';
 import { Dialog, field, requiredText } from './home/Editors';
 import { Workspace } from './home/Workspace';
-import { additionalPropertyMessage, readHomePro } from './lib/plan';
+import { SubscriptionSettings } from './home/SubscriptionSettings';
+import { additionalPropertyMessage, hasProAccess, readHomeSubscription, type HomeSubscription } from './lib/plan';
 
 function AccountFrame({ title, children }: { title: string; children: ReactNode }) {
     return <Container component="main" maxWidth="xs" aria-labelledby="screen-heading" sx={{ pt: { xs: 4, sm: 9 }, pb: 4 }}>
@@ -134,10 +135,10 @@ function BackendConfig({ session }: { session: Session | null }) {
 
 function SignedIn({ session }: { session: Session }) {
     const { id: userId, email, user_metadata } = session.user;
+    const { pathname } = useLocation();
     const [profileName, setProfileName] = useState('');
     const [households, setHouseholds] = useState<Household[] | null>(null);
-    const [pro, setPro] = useState(false);
-    const [planProblem, setPlanProblem] = useState(false);
+    const [subscription, setSubscription] = useState<HomeSubscription | null>(null);
     const [joining, setJoining] = useState(false);
     const [selected, setSelected] = useState(() => localStorage.getItem(`simplehome.household.${userId}`) ?? '');
     const [problem, setProblem] = useState('');
@@ -146,12 +147,10 @@ function SignedIn({ session }: { session: Session }) {
 
     useEffect(() => {
         let current = true;
-        const plan = readHomePro().then(hasPro => ({ hasPro, failed: false }),
-            () => ({ hasPro: false, failed: true }));
-        Promise.all([readHouseholds(), plan]).then(([result, { hasPro, failed }]) => {
+        const plan = readHomeSubscription(userId).catch(() => null);
+        Promise.all([readHouseholds(), plan]).then(([result, currentPlan]) => {
             if (current) {
-                setPro(hasPro);
-                setPlanProblem(failed);
+                setSubscription(currentPlan);
                 setHouseholds(result);
                 setProblem('');
             }
@@ -159,7 +158,7 @@ function SignedIn({ session }: { session: Session }) {
             if (current) { setHouseholds(null); setProblem(errorMessage(error)); }
         });
         return () => { current = false; };
-    }, [version, session.access_token]);
+    }, [userId, version, session.access_token]);
 
     useEffect(() => {
         function refreshOnReturn() {
@@ -184,8 +183,10 @@ function SignedIn({ session }: { session: Session }) {
         localStorage.setItem(`simplehome.household.${userId}`, id);
     }
 
+    const pro = hasProAccess(subscription);
     const availableHouseholds = pro ? households : households?.slice(0, 1);
     const canAddProperty = pro || households?.length === 0;
+    const refreshSubscription = () => setVersion(value => value + 1);
 
     async function create(name: string) {
         if (!canAddProperty) throw new Error(additionalPropertyMessage);
@@ -212,8 +213,8 @@ function SignedIn({ session }: { session: Session }) {
         <Workspace key={household.id} household={household} households={availableHouseholds}
             choose={id => { if (availableHouseholds.some(item => item.id === id)) rememberHousehold(id); }}
             create={create} email={email ?? ''} userId={userId} fullName={fullName}
-            signOut={signOut} join={() => setJoining(true)} pro={pro} planProblem={planProblem}
-            retryPlan={() => setVersion(value => value + 1)} />
+            signOut={signOut} join={() => setJoining(true)} pro={pro} subscription={subscription}
+            retryPlan={refreshSubscription} />
         {joinDialog}
     </>;
 
@@ -235,8 +236,11 @@ function SignedIn({ session }: { session: Session }) {
             : <Progress label="Loading…" />}
         <Stack direction="row" gap={0.5} alignItems="center" flexWrap="wrap">
             <Button size="small" component={RouterLink} to="/backend-config">Backend settings</Button>
+            {households && !isSelfHosted && pathname !== '/settings' &&
+                <Button size="small" component={RouterLink} to="/settings">Subscription settings</Button>}
             <Button size="small" onClick={() => { void signOut().catch(error => setProblem(errorMessage(error))); }}>Sign out</Button>
         </Stack>
+        {households && pathname === '/settings' && <SubscriptionSettings subscription={subscription} retry={refreshSubscription} />}
         {joinDialog}
     </AccountFrame>;
 }

@@ -111,6 +111,8 @@ Build with `npm run build` and serve `dist/`. Set `VITE_SUPABASE_URL` and `VITE_
 
 For the SimpleSuite cloud backend, apply the [cloud Pro migration](supabase/cloud/20261215000300_simplehome_pro.sql) after the shared migrations and before deploying the app update. It uses the cloud `public.user_entitlements` table with `user_id`, `app_key`, `plan`, and `status` columns. Active and trialing `simplehome` Pro entitlements unlock Pro access. Self-hosted backends use the shared migrations and have full access.
 
+Cloud users can upgrade or manage billing in **Settings → Subscription**. Both Stripe Edge Functions look up the plan in the shared `app_plans` table. Add an active row with `app_key = simplehome`, `plan = pro`, the $5/month Stripe Price ID in `stripe_price_id`, and `https://home.simplesuite.dev/settings` in `settings_url`. The billing webhook writes the `simplehome` entitlement, including `current_period_end` and `cancel_at_period_end`.
+
 ## Project Structure
 
 ```text

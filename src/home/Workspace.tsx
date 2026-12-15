@@ -33,11 +33,12 @@ import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import OpenInNew from '@mui/icons-material/OpenInNew';
 import { Brand, Progress, ScreenHeading, SectionHeading, SelectField, Surface, visuallyHidden } from '../ui/components';
-import { additionalPropertyMessage, homePricingUrl } from '../lib/plan';
+import { additionalPropertyMessage, type HomeSubscription } from '../lib/plan';
 import { DesktopNavigation, FloatingTabBar } from './Navigation';
 import { downloadHistoryCsv, downloadHouseholdJson } from './exports';
 import { Editor, Dialog, field, requiredText, type EditorState } from './Editors';
 import { PropertyReport } from './PropertyReport';
+import { SubscriptionSettings } from './SubscriptionSettings';
 import {
     byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers,
     removeMember, today, type Household, type HomeData, type Member, type Project, type Reminder, type WorkLog,
@@ -481,7 +482,7 @@ function HouseholdExport({ household }: { household: Household }) {
     </Surface>;
 }
 
-function Settings({ household, households, choose, create, email, userId, signOut, join, pro, planProblem, retryPlan }: WorkspaceProps) {
+function Settings({ household, households, choose, create, email, userId, signOut, join, pro, subscription, retryPlan }: WorkspaceProps) {
     const owner = household.owner_id === userId;
     const [addingHousehold, setAddingHousehold] = useState(false);
     const [members, setMembers] = useState<Member[]>([]);
@@ -515,13 +516,10 @@ function Settings({ household, households, choose, create, email, userId, signOu
                             <Button onClick={join}>Join a household</Button>
                         </Stack> : <>
                             <Typography variant="body2" color="text.secondary">{additionalPropertyMessage}</Typography>
-                            <Button href={homePricingUrl} sx={{ alignSelf: 'flex-start' }}>View Pro plan</Button>
+                            <Button href="#subscription" sx={{ alignSelf: 'flex-start' }}>Subscription settings</Button>
                         </>}
                     </Stack>
                 </Surface>
-                {planProblem && <Alert severity="warning" action={<Button color="inherit" onClick={retryPlan}>Retry</Button>}>
-                    Could not verify your subscription.
-                </Alert>}
                 {owner && <Surface component="section">
                     <SectionHeading title="Household members">{pro && <Button size="small" variant="outlined"
                         onClick={() => setMemberAction('invite')}>Invite member</Button>}</SectionHeading>
@@ -546,6 +544,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
                 </Surface>
             </Stack>
             <Stack spacing={2} sx={{ minWidth: 0 }}>
+                <SubscriptionSettings subscription={subscription} retry={retryPlan} />
                 <Surface component="section">
                     <SectionHeading title="Appearance" />
                     <ToggleButtonGroup size="small" exclusive value={mode ?? 'dark'} aria-label="Color mode"
@@ -588,7 +587,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
 type WorkspaceProps = {
     household: Household; households: Household[]; choose: (id: string) => void;
     create: (name: string) => Promise<void>; email: string; userId: string; fullName: string; signOut: () => Promise<void>; join: () => void;
-    pro: boolean; planProblem: boolean; retryPlan: () => void;
+    pro: boolean; subscription: HomeSubscription | null; retryPlan: () => void;
 };
 
 export function Workspace(props: WorkspaceProps) {
