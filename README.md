@@ -97,7 +97,7 @@ For an existing Supabase project, apply the pending simpleHome SQL migrations in
 simpleHome checks backend settings in this order.
 
 1. Deployment-wide `window.__SUPABASE_CONFIG__` in `public/config.js`.
-2. A per-browser override in **Settings → Backend settings**.
+2. A per-browser override in **Sign in → Configure Backend**, available while signed out.
 3. The two `VITE_SUPABASE_*` environment variables.
 4. The built-in SimpleSuite backend.
 

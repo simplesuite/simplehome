@@ -560,7 +560,6 @@ function Settings({ household, households, choose, create, email, userId, signOu
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{email}</Typography>
                     <Stack {...actions} sx={{ mt: 1 }}>
                         <Button variant="outlined" onClick={() => { void signOut().catch(problem => setError(errorMessage(problem))); }}>Sign out</Button>
-                        <Button component={RouterLink} to="/backend-config">Backend settings</Button>
                     </Stack>
                 </Surface>
             </Stack>

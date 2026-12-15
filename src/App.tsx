@@ -9,12 +9,14 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Brand, Progress, ScreenHeading, Surface } from './ui/components';
 import type { Session } from '@supabase/supabase-js';
-import { hasRuntimeConfig, isSelfHosted, resetBackend, saveBackend, supabase, SUPABASE_KEY, SUPABASE_URL } from './lib/supabase';
+import { isSelfHosted, supabase } from './lib/supabase';
+import { additionalPropertyMessage, hasProAccess, readHomeSubscription, type HomeSubscription } from './lib/plan';
 import { acceptInvite, createHousehold, errorMessage, readHouseholds, type Household } from './home/data';
 import { Dialog, field, requiredText } from './home/Editors';
 import { Workspace } from './home/Workspace';
 import { SubscriptionSettings } from './home/SubscriptionSettings';
-import { additionalPropertyMessage, hasProAccess, readHomeSubscription, type HomeSubscription } from './lib/plan';
+import { LoginPage } from './LoginPage';
+import { BackendConfigPage } from './BackendConfigPage';
 
 function AccountFrame({ title, children }: { title: string; children: ReactNode }) {
     return <Container component="main" maxWidth="xs" aria-labelledby="screen-heading" sx={{ pt: { xs: 4, sm: 9 }, pb: 4 }}>
@@ -30,12 +32,12 @@ function AccountFrame({ title, children }: { title: string; children: ReactNode 
     </Container>;
 }
 
-function AccountForm({ mode, session }: { mode: 'login' | 'signup' | 'forgot' | 'reset'; session: Session | null }) {
+function AccountForm({ mode, session }: { mode: 'signup' | 'forgot' | 'reset'; session: Session | null }) {
     const navigate = useNavigate();
     const [pending, setPending] = useState(false);
     const [problem, setProblem] = useState('');
     const [message, setMessage] = useState('');
-    const title = { login: 'Sign in', signup: 'Create an account', forgot: 'Reset your password', reset: 'Choose a new password' }[mode];
+    const title = { signup: 'Create an account', forgot: 'Reset your password', reset: 'Choose a new password' }[mode];
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -47,12 +49,6 @@ function AccountForm({ mode, session }: { mode: 'login' | 'signup' | 'forgot' | 
         setMessage('');
         try {
             switch (mode) {
-                case 'login': {
-                    const { error } = await supabase.auth.signInWithPassword({ email, password });
-                    if (error) throw error;
-                    navigate('/overview', { replace: true });
-                    break;
-                }
                 case 'signup': {
                     const { data, error } = await supabase.auth.signUp({ email, password, options: {
                         data: { full_name: requiredText(form, 'name') }, emailRedirectTo: window.location.origin,
@@ -85,51 +81,17 @@ function AccountForm({ mode, session }: { mode: 'login' | 'signup' | 'forgot' | 
     }
 
     return <AccountFrame title={title}>
-        {mode === 'login' && <Typography variant="body2" color="text.secondary">Use your SimpleSuite account.</Typography>}
         {mode === 'reset' && !session ? <Typography>Open the reset link from your email to continue.</Typography> :
             <Stack component="form" onSubmit={submit} spacing={1.75}>
                 {mode === 'signup' && <TextField label="Name" name="name" required autoComplete="name" />}
                 {mode !== 'reset' && <TextField label="Email" name="email" type="email" required autoComplete="email" />}
                 {mode !== 'forgot' && <TextField label={mode === 'reset' ? 'New password' : 'Password'} name="password"
-                    type="password" required autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    slotProps={{ htmlInput: { minLength: mode === 'login' ? undefined : 6 } }} />}
+                    type="password" required autoComplete="new-password" slotProps={{ htmlInput: { minLength: 6 } }} />}
                 {problem && <Alert severity="error">{problem}</Alert>}
                 {message && <Alert severity="info" role="status">{message}</Alert>}
                 <Button type="submit" variant="contained" loading={pending}>{pending ? 'Please wait…' : mode === 'forgot' ? 'Send reset link' : title}</Button>
             </Stack>}
-        <Stack direction="row" useFlexGap flexWrap="wrap" gap={1.5}>
-            {mode === 'login' ? <>
-                <Link variant="body2" component={RouterLink} to="/signup">Create an account</Link>
-                <Link variant="body2" component={RouterLink} to="/forgot-password">Forgot password?</Link>
-                <Link variant="body2" component={RouterLink} to="/backend-config">Backend settings</Link>
-            </> : <Link variant="body2" component={RouterLink} to="/login">Back to sign in</Link>}
-        </Stack>
-    </AccountFrame>;
-}
-
-function BackendConfig({ session }: { session: Session | null }) {
-    const [problem, setProblem] = useState('');
-    return <AccountFrame title="Backend settings">
-        {hasRuntimeConfig ? <Typography>The server supplies this deployment’s Supabase settings through <code>config.js</code>.</Typography>
-            : <Stack component="form" spacing={1.75} onSubmit={event => {
-                event.preventDefault();
-                const form = new FormData(event.currentTarget);
-                try {
-                    saveBackend(field(form, 'url'), requiredText(form, 'key'));
-                    window.location.assign('/');
-                } catch (error) {
-                    setProblem(errorMessage(error));
-                }
-            }}>
-                <TextField label="Supabase URL" type="url" name="url" required defaultValue={SUPABASE_URL} />
-                <TextField label="Publishable or anon key" name="key" required defaultValue={SUPABASE_KEY} autoComplete="off" />
-                {problem && <Alert severity="error">{problem}</Alert>}
-                <Stack direction="row" gap={0.75} flexWrap="wrap">
-                    <Button type="submit" variant="contained">Save backend</Button>
-                    <Button onClick={() => { resetBackend(); window.location.assign('/'); }}>Use default backend</Button>
-                </Stack>
-            </Stack>}
-        <Link variant="body2" component={RouterLink} to={session ? '/overview' : '/login'}>Back</Link>
+        <Link variant="body2" component={RouterLink} to="/login">Back to sign in</Link>
     </AccountFrame>;
 }
 
@@ -235,7 +197,6 @@ function SignedIn({ session }: { session: Session }) {
         </Stack> : problem ? <Button variant="outlined" onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>
             : <Progress label="Loading…" />}
         <Stack direction="row" gap={0.5} alignItems="center" flexWrap="wrap">
-            <Button size="small" component={RouterLink} to="/backend-config">Backend settings</Button>
             {households && !isSelfHosted && pathname !== '/settings' &&
                 <Button size="small" component={RouterLink} to="/settings">Subscription settings</Button>}
             <Button size="small" onClick={() => { void signOut().catch(error => setProblem(errorMessage(error))); }}>Sign out</Button>
@@ -254,13 +215,13 @@ export default function App() {
         return () => subscription.unsubscribe();
     }, []);
 
-    if (pathname === '/backend-config') return <BackendConfig session={session ?? null} />;
     if (session === undefined) return <AccountFrame title="simpleHome"><Progress label="Opening your workspace…" /></AccountFrame>;
+    if (pathname === '/backend-config') return session ? <Navigate to="/settings" replace /> : <BackendConfigPage />;
     if (pathname === '/reset-password') return <AccountForm key="reset" mode="reset" session={session} />;
     if (!session) {
         if (pathname === '/signup') return <AccountForm key="signup" mode="signup" session={null} />;
         if (pathname === '/forgot-password') return <AccountForm key="forgot" mode="forgot" session={null} />;
-        if (pathname === '/login') return <AccountForm key="login" mode="login" session={null} />;
+        if (pathname === '/login') return <LoginPage />;
         return <Navigate to="/login" replace />;
     }
     return <SignedIn key={session.user.id} session={session} />;

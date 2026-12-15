@@ -16,10 +16,10 @@ const PRODUCTION_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmF
  * 3. VITE_SUPABASE_URL / VITE_SUPABASE_KEY env vars (build-time)
  * 4. Hardcoded production defaults
  */
-function getSupabaseConfig(): { url: string; key: string } {
+function getSupabaseConfig(): { url: string; key: string; source: 'runtime' | 'custom' | 'default' } {
     // 1. Self-hosted global config (config.js loaded before the app bundle)
     if (window.__SUPABASE_CONFIG__?.url && window.__SUPABASE_CONFIG__?.key) {
-        return { url: window.__SUPABASE_CONFIG__.url, key: window.__SUPABASE_CONFIG__.key };
+        return { ...window.__SUPABASE_CONFIG__, source: 'runtime' };
     }
 
     // 2. Per-user localStorage override
@@ -28,7 +28,7 @@ function getSupabaseConfig(): { url: string; key: string } {
         try {
             const parsed = JSON.parse(customConfig);
             if (parsed.url && parsed.key) {
-                return { url: parsed.url, key: parsed.key };
+                return { url: parsed.url, key: parsed.key, source: 'custom' };
             }
         } catch {
             // Fall through to defaults
@@ -39,16 +39,24 @@ function getSupabaseConfig(): { url: string; key: string } {
     return {
         url: import.meta.env.VITE_SUPABASE_URL || PRODUCTION_URL,
         key: import.meta.env.VITE_SUPABASE_KEY || PRODUCTION_KEY,
+        source: 'default',
     };
 }
 
-export const hasRuntimeConfig = !!(window.__SUPABASE_CONFIG__?.url && window.__SUPABASE_CONFIG__?.key);
-const { url: SUPABASE_URL, key: SUPABASE_KEY } = getSupabaseConfig();
+const { url: SUPABASE_URL, key: SUPABASE_KEY, source } = getSupabaseConfig();
+export const hasRuntimeConfig = source === 'runtime';
+export const hasCustomBackend = source === 'custom';
 export const isSelfHosted = new URL(SUPABASE_URL).origin !== PRODUCTION_URL;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+export function backendConfigChanged() {
+    const { url, key } = getSupabaseConfig();
+    return url !== SUPABASE_URL || key !== SUPABASE_KEY;
+}
+
 export function saveBackend(url: string, key: string) {
+    if (!key) throw new Error('Enter a Supabase anon or publishable key.');
     const parsed = new URL(url);
     if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
         throw new Error('Enter a valid HTTP or HTTPS Supabase base URL.');
