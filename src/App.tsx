@@ -19,7 +19,11 @@ import { LoginPage } from './LoginPage';
 import { BackendConfigPage } from './BackendConfigPage';
 
 function AccountFrame({ title, children }: { title: string; children: ReactNode }) {
-    return <Container component="main" maxWidth="xs" aria-labelledby="screen-heading" sx={{ pt: { xs: 4, sm: 9 }, pb: 4 }}>
+    return <Container component="main" maxWidth="xs" aria-labelledby="screen-heading" sx={{
+        pt: { xs: 'calc(32px + env(safe-area-inset-top, 0px))', sm: 'calc(72px + env(safe-area-inset-top, 0px))' },
+        pb: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+        pl: 'max(16px, env(safe-area-inset-left, 0px))', pr: 'max(16px, env(safe-area-inset-right, 0px))',
+    }}>
         <ScreenHeading title={title} />
         <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
             <Brand />
