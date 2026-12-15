@@ -132,9 +132,11 @@ function BackendConfig({ session }: { session: Session | null }) {
 }
 
 function SignedIn({ session }: { session: Session }) {
+    const { id: userId, email, user_metadata } = session.user;
+    const [profileName, setProfileName] = useState('');
     const [households, setHouseholds] = useState<Household[] | null>(null);
     const [joining, setJoining] = useState(false);
-    const [selected, setSelected] = useState(() => localStorage.getItem(`simplehome.household.${session.user.id}`) ?? '');
+    const [selected, setSelected] = useState(() => localStorage.getItem(`simplehome.household.${userId}`) ?? '');
     const [problem, setProblem] = useState('');
     const [version, setVersion] = useState(0);
     const [pending, setPending] = useState(false);
@@ -147,9 +149,19 @@ function SignedIn({ session }: { session: Session }) {
         return () => { current = false; };
     }, [version]);
 
+    useEffect(() => {
+        let current = true;
+        void supabase.from('users').select('fullName').eq('recordID', userId).maybeSingle().then(({ data, error }) => {
+            if (current && !error) setProfileName(data?.fullName?.trim() ?? '');
+        });
+        return () => { current = false; };
+    }, [userId]);
+
+    const fullName = profileName || (typeof user_metadata.full_name === 'string' ? user_metadata.full_name.trim() : '');
+
     function choose(id: string) {
         setSelected(id);
-        localStorage.setItem(`simplehome.household.${session.user.id}`, id);
+        localStorage.setItem(`simplehome.household.${userId}`, id);
     }
 
     async function create(name: string) {
@@ -173,7 +185,7 @@ function SignedIn({ session }: { session: Session }) {
     const household = households?.find(item => item.id === selected) ?? households?.[0];
     if (household && households) return <>
         <Workspace key={household.id} household={household} households={households}
-            choose={choose} create={create} email={session.user.email ?? ''} userId={session.user.id}
+            choose={choose} create={create} email={email ?? ''} userId={userId} fullName={fullName}
             signOut={signOut} join={() => setJoining(true)} />
         {joinDialog}
     </>;

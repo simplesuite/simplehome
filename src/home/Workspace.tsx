@@ -572,7 +572,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
 
 type WorkspaceProps = {
     household: Household; households: Household[]; choose: (id: string) => void;
-    create: (name: string) => Promise<void>; email: string; userId: string; signOut: () => Promise<void>; join: () => void;
+    create: (name: string) => Promise<void>; email: string; userId: string; fullName: string; signOut: () => Promise<void>; join: () => void;
 };
 
 export function Workspace(props: WorkspaceProps) {
@@ -628,7 +628,7 @@ export function Workspace(props: WorkspaceProps) {
             display: { md: 'grid' }, gridTemplateColumns: { md: '176px minmax(0, 1fr)', lg: '208px minmax(0, 1fr)' },
             minHeight: 'calc(100dvh - 49px - env(safe-area-inset-top, 0px))', maxWidth: 1920, mx: 'auto',
         }}>
-            <DesktopNavigation household={household.name} />
+            <DesktopNavigation household={household.name} userId={props.userId} fullName={props.fullName} />
             <Container maxWidth={false} component="main" id="workspace-content"
                 aria-labelledby="screen-heading" tabIndex={-1} sx={{
                 maxWidth: { xs: 900, md: 'none' }, pt: { xs: 2, sm: 3 }, px: { md: 3, lg: 4 },

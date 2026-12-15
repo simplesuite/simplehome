@@ -1,4 +1,5 @@
 import { Link as RouterLink, useLocation } from 'react-router-dom';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import List from '@mui/material/List';
@@ -25,35 +26,53 @@ const navigation = [
 
 const mobileNavigation = navigation.filter(tab => !tab.desktopOnly);
 
-export function DesktopNavigation({ household }: { household: string }) {
+export function DesktopNavigation({ household, userId, fullName }: { household: string; userId: string; fullName: string }) {
     const { pathname } = useLocation();
-    return <Box component="nav" aria-label="Desktop navigation" sx={{
+    const names = fullName.trim().split(/\s+/);
+    const initials = [names[0]?.[0], names.length > 1 ? names.at(-1)?.[0] : ''].join('').toUpperCase();
+    return <Box component="aside" sx={{
         display: { xs: 'none', md: 'block' }, borderRight: '1px solid', borderColor: 'divider', bgcolor: 'background.paper',
     }}>
         <Box sx={{
             position: 'sticky', top: 'calc(49px + env(safe-area-inset-top, 0px))',
-            maxHeight: 'calc(100dvh - 49px - env(safe-area-inset-top, 0px))', overflowY: 'auto', px: 1.25, py: 2,
+            height: 'calc(100dvh - 49px - env(safe-area-inset-top, 0px))', overflowY: 'auto', px: 1.25, py: 2,
+            display: 'flex', flexDirection: 'column',
         }}>
             <Typography variant="subtitle2" color="text.secondary" sx={{ px: 1.5, pb: 1.5, overflowWrap: 'anywhere' }}>
                 {household}
             </Typography>
-            <List disablePadding>
-                {navigation.map(({ path, label, Icon }) => {
-                    const active = pathname === path;
-                    return <ListItem disablePadding key={path} sx={{ mb: 0.5 }}>
-                        <ListItemButton component={RouterLink} to={path} selected={active}
-                            aria-current={active ? 'page' : undefined}
-                            sx={{
-                                minHeight: 46, borderRadius: 2.5, px: 1.5,
-                                color: active ? 'primary.main' : 'text.primary',
-                                '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
-                            }}>
-                            <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}><Icon fontSize="small" /></ListItemIcon>
-                            <Typography variant="body2" fontWeight={active ? 700 : 500}>{label}</Typography>
-                        </ListItemButton>
-                    </ListItem>;
-                })}
-            </List>
+            <Box component="nav" aria-label="Desktop navigation">
+                <List disablePadding>
+                    {navigation.map(({ path, label, Icon }) => {
+                        const active = pathname === path;
+                        return <ListItem disablePadding key={path} sx={{ mb: 0.5 }}>
+                            <ListItemButton component={RouterLink} to={path} selected={active}
+                                aria-current={active ? 'page' : undefined}
+                                sx={{
+                                    minHeight: 46, borderRadius: 2.5, px: 1.5,
+                                    color: active ? 'primary.main' : 'text.primary',
+                                    '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+                                }}>
+                                <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}><Icon fontSize="small" /></ListItemIcon>
+                                <Typography variant="body2" fontWeight={active ? 700 : 500}>{label}</Typography>
+                            </ListItemButton>
+                        </ListItem>;
+                    })}
+                </List>
+            </Box>
+            <Box sx={{
+                mt: 'auto', px: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider',
+                display: 'flex', alignItems: 'center', gap: 1.25,
+            }}>
+                <Avatar alt=""
+                    src={userId ? 'https://api.dicebear.com/9.x/shapes/svg?seed=' + encodeURIComponent(userId) : undefined}
+                    slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
+                    sx={{ width: 32, height: 32, fontSize: 12, flexShrink: 0,
+                        bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 700 }}>
+                    {initials || '?'}
+                </Avatar>
+                <Typography noWrap variant="body2" fontWeight={600} title={fullName || 'User'}>{fullName || 'User'}</Typography>
+            </Box>
         </Box>
     </Box>;
 }
