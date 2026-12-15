@@ -10,6 +10,7 @@ import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import Chip from '@mui/material/Chip';
 import Container from '@mui/material/Container';
+import Fab from '@mui/material/Fab';
 import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -427,7 +428,7 @@ function Projects({ data, edit }: PageProps) {
                 value: money(Math.abs(project.estimate_cents - spent)),
             });
             return <Surface component="article" variant="outlined" key={project.id} id={project.id}
-                sx={{ borderRadius: '20px', scrollMarginTop: 80 }}>
+                sx={{ borderRadius: '20px', scrollMarginTop: 'calc(var(--workspace-top-offset) + 16px)' }}>
                 <Stack spacing={1.25}>
                     <DetailHeading icon={<FolderOutlined fontSize="small" />} title={project.name}
                         subtitle={project.status === 'active' ? 'In progress' : project.status === 'planned' ? 'Planned' : 'Complete'}
@@ -596,6 +597,8 @@ export function Workspace(props: WorkspaceProps) {
     const [version, setVersion] = useState(0);
     const [editor, setEditor] = useState<EditorState | null>(null);
     const { pathname, hash } = useLocation();
+    const standalone = useMediaQuery('(display-mode: standalone)');
+    const isInstalled = standalone || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     const screenTitle = {
         '/history': 'Work history',
         '/maintenance': 'Maintenance',
@@ -617,22 +620,31 @@ export function Workspace(props: WorkspaceProps) {
         return () => { current = false; };
     }, [household.id, version]);
 
-    return <>
+    return <Box sx={{
+        '--workspace-toolbar-height': { xs: isInstalled ? '0px' : '49px', md: '49px' },
+        '--workspace-top-offset': 'calc(var(--workspace-toolbar-height) + env(safe-area-inset-top, 0px))',
+        minHeight: '100dvh',
+    }}>
         <Button component="a" href="#workspace-content" variant="contained" onClick={event => {
             event.preventDefault();
             const main = document.getElementById('workspace-content');
             main?.focus({ preventScroll: true });
             main?.scrollIntoView({ block: 'start' });
         }} sx={theme => ({
-            position: 'fixed', top: 8, left: 8, zIndex: theme.zIndex.modal,
+            position: 'fixed', top: 'calc(8px + env(safe-area-inset-top, 0px))',
+            left: 'calc(8px + env(safe-area-inset-left, 0px))', zIndex: theme.zIndex.modal,
             '&:not(:focus)': { clipPath: 'inset(50%)' },
         })}>Skip to main content</Button>
         <AppBar position="sticky" elevation={0} color="inherit" sx={theme => ({
+            display: { xs: isInstalled ? 'none' : 'flex', md: 'flex' },
             pt: 'env(safe-area-inset-top, 0px)', backdropFilter: 'blur(12px)',
             bgcolor: `rgba(${theme.vars!.palette.background.paperChannel} / 0.88)`,
             borderBottom: '1px solid', borderColor: 'divider',
         })}>
-            <Container maxWidth={false} sx={{ maxWidth: 1920, px: { md: 3 } }}>
+            <Container maxWidth={false} sx={{ maxWidth: 1920,
+                pl: { xs: 'max(16px, env(safe-area-inset-left, 0px))', md: 3 },
+                pr: { xs: 'max(16px, env(safe-area-inset-right, 0px))', md: 3 },
+            }}>
                 <Toolbar disableGutters variant="dense" sx={{ minHeight: 48, justifyContent: 'space-between', gap: 1 }}>
                     <Brand to="/overview" />
                     <Button size="small" variant="contained" startIcon={<Add />} disabled={!data} sx={{ minHeight: 36 }}
@@ -642,14 +654,19 @@ export function Workspace(props: WorkspaceProps) {
         </AppBar>
         <Box sx={{
             display: { md: 'grid' }, gridTemplateColumns: { md: '176px minmax(0, 1fr)', lg: '208px minmax(0, 1fr)' },
-            minHeight: 'calc(100dvh - 49px - env(safe-area-inset-top, 0px))', maxWidth: 1920, mx: 'auto',
+            minHeight: { xs: isInstalled ? '100dvh' : 'calc(100dvh - var(--workspace-top-offset))',
+                md: 'calc(100dvh - var(--workspace-top-offset))' }, maxWidth: 1920, mx: 'auto',
         }}>
             <DesktopNavigation household={household.name} userId={props.userId} fullName={props.fullName} />
             <Container maxWidth={false} component="main" id="workspace-content"
                 aria-labelledby="screen-heading" tabIndex={-1} sx={{
-                maxWidth: { xs: 900, md: 'none' }, pt: { xs: 2, sm: 3 }, px: { md: 3, lg: 4 },
-                pb: { xs: 'calc(88px + env(safe-area-inset-bottom, 0px))', md: 4 }, minWidth: 0,
-                scrollMarginTop: 'calc(49px + env(safe-area-inset-top, 0px))', outlineOffset: -2,
+                maxWidth: { xs: 900, md: 'none' },
+                pt: { xs: isInstalled ? 'calc(16px + env(safe-area-inset-top, 0px))' : 2,
+                    sm: isInstalled ? 'calc(24px + env(safe-area-inset-top, 0px))' : 3, md: 3 },
+                pl: { xs: 'max(16px, env(safe-area-inset-left, 0px))', md: 3, lg: 4 },
+                pr: { xs: 'max(16px, env(safe-area-inset-right, 0px))', md: 3, lg: 4 },
+                pb: { xs: `calc(${isInstalled ? 144 : 88}px + env(safe-area-inset-bottom, 0px))`, md: 4 },
+                minWidth: 0, scrollMarginTop: 'var(--workspace-top-offset)', outlineOffset: -2,
             }}>
                 <ScreenHeading title={screenTitle} />
                 <Stack spacing={2}>
@@ -671,7 +688,13 @@ export function Workspace(props: WorkspaceProps) {
             </Container>
         </Box>
         <FloatingTabBar />
+        {isInstalled && <Fab variant="extended" color="primary" size="medium" disabled={!data}
+            onClick={() => setEditor({ kind: 'log' })} sx={theme => ({
+                display: { xs: 'inline-flex', md: 'none' }, gap: 0.75, textTransform: 'none',
+                position: 'fixed', right: 'max(calc(16px + env(safe-area-inset-right, 0px)), calc(50% - 296px))',
+                bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))', zIndex: theme.zIndex.appBar,
+            })}><Add />Log work</Fab>}
         {editor && data && <Editor state={editor} data={data} household={household.id} close={() => setEditor(null)}
             saved={() => setVersion(value => value + 1)} />}
-    </>;
+    </Box>;
 }

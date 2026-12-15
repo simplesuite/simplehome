@@ -11,7 +11,7 @@
     ],
     "rewrites": [
         {
-            "source": "/((?!assets/|config\\.js$|sw\\.js$|workbox-.*\\.js$|manifest\\.webmanifest$|simplehome\\.png$|simplehome\\.svg$|android-chrome-192x192\\.png$|apple-touch-icon\\.png$|favicon\\.ico$|robots\\.txt$).*)",
+            "source": "/((?!assets/|config\\.js$|sw\\.js$|workbox-.*\\.js$|manifest\\.webmanifest$|simplehome(?:-maskable)?\\.png$|simplehome\\.svg$|android-chrome-192x192\\.png$|apple-touch-icon\\.png$|favicon\\.ico$|robots\\.txt$).*)",
             "destination": "/index.html"
         }
     ]

@@ -35,8 +35,8 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
         display: { xs: 'none', md: 'block' }, borderRight: '1px solid', borderColor: 'divider', bgcolor: 'background.paper',
     }}>
         <Box sx={{
-            position: 'sticky', top: 'calc(49px + env(safe-area-inset-top, 0px))',
-            height: 'calc(100dvh - 49px - env(safe-area-inset-top, 0px))', overflowY: 'auto', px: 1.25, py: 2,
+            position: 'sticky', top: 'var(--workspace-top-offset)',
+            height: 'calc(100dvh - var(--workspace-top-offset))', overflowY: 'auto', px: 1.25, py: 2,
             display: 'flex', flexDirection: 'column',
         }}>
             <Typography variant="subtitle2" color="text.secondary" sx={{ px: 1.5, pb: 1.5, overflowWrap: 'anywhere' }}>
@@ -84,7 +84,8 @@ export function FloatingTabBar() {
     const activeIndex = mobileNavigation.findIndex(tab => activePath === tab.path);
     return <Paper component="nav" aria-label="Main navigation" variant="outlined" elevation={0}
         sx={theme => ({
-            position: 'fixed', left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+            position: 'fixed', left: 'calc(12px + env(safe-area-inset-left, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))',
+            bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
             mx: 'auto', zIndex: theme.zIndex.appBar, maxWidth: 600, borderRadius: '30px',
             p: 0.5, display: { xs: 'grid', md: 'none' }, gridTemplateColumns: `repeat(${mobileNavigation.length}, minmax(0, 1fr))`,
             gap: 0.5, backdropFilter: 'blur(12px)',

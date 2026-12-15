@@ -37,7 +37,9 @@ export function SubscriptionSettings({ subscription, retry }: {
         finally { setPending(false); }
     }
 
-    return <Surface component="section" id="subscription" sx={{ scrollMarginTop: 'calc(64px + env(safe-area-inset-top, 0px))' }}>
+    return <Surface component="section" id="subscription" sx={{
+        scrollMarginTop: 'calc(var(--workspace-top-offset, env(safe-area-inset-top, 0px)) + 16px)',
+    }}>
         <Stack spacing={1.25}>
             <SectionHeading title="Subscription">
                 {state && <Chip size="small" variant={upgrade || state === 'self-hosted' ? 'outlined' : 'filled'} {...labels[state]} />}
