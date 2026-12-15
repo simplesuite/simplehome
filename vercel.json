@@ -1,27 +1,17 @@
 {
     "headers": [
         {
-            "source": "/sw.js",
-            "headers": [
-                {
-                    "key": "Cache-Control",
-                    "value": "no-cache, no-store, must-revalidate"
-                }
-            ]
+            "source": "/config.js",
+            "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
         },
         {
-            "source": "/workbox-(.*).js",
-            "headers": [
-                {
-                    "key": "Cache-Control",
-                    "value": "no-cache, no-store, must-revalidate"
-                }
-            ]
+            "source": "/sw.js",
+            "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
         }
     ],
     "rewrites": [
         {
-            "source": "/((?!assets|sw\\.js|workbox-.*\\.js|manifest\\.webmanifest|favicon\\.ico|android-chrome-.*\\.png|apple-touch-icon\\.png).*)",
+            "source": "/((?!assets/|config\\.js$|sw\\.js$|workbox-.*\\.js$|manifest\\.webmanifest$|simplehome\\.png$|simplehome\\.svg$|android-chrome-192x192\\.png$|apple-touch-icon\\.png$|favicon\\.ico$|robots\\.txt$).*)",
             "destination": "/index.html"
         }
     ]

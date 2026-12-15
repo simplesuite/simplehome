@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
 declare global {
     interface Window {
@@ -42,86 +42,21 @@ function getSupabaseConfig(): { url: string; key: string } {
     };
 }
 
-const config = getSupabaseConfig();
+export const hasRuntimeConfig = !!(window.__SUPABASE_CONFIG__?.url && window.__SUPABASE_CONFIG__?.key);
+const { url: SUPABASE_URL, key: SUPABASE_KEY } = getSupabaseConfig();
 
-let SUPABASE_URL = config.url;
-let SUPABASE_KEY = config.key;
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let supabase: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
-    db: { schema: 'public' },
-    auth: {
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: true,
-    },
-});
-
-/**
- * Reinitialize the Supabase client with a custom URL and key.
- * Stores the config in localStorage so it persists across reloads.
- */
-export function setCustomSupabaseConfig(url: string, key: string) {
-    localStorage.setItem('supabaseCustomConfig', JSON.stringify({ url, key }));
-    SUPABASE_URL = url;
-    SUPABASE_KEY = key;
-    supabase = createClient(url, key, {
-        db: { schema: 'public' },
-        auth: {
-            autoRefreshToken: true,
-            persistSession: true,
-            detectSessionInUrl: true,
-        },
-    });
+export function saveBackend(url: string, key: string) {
+    const parsed = new URL(url);
+    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
+        throw new Error('Enter a valid HTTP or HTTPS Supabase base URL.');
+    }
+    localStorage.setItem('supabaseCustomConfig', JSON.stringify({ url: parsed.href.replace(/\/$/, ''), key }));
 }
 
-/**
- * Reset to the production Supabase backend (or the self-hosted config if set).
- */
-export function resetToProductionSupabase() {
+export function resetBackend() {
     localStorage.removeItem('supabaseCustomConfig');
-    const resolved = getSupabaseConfig();
-    SUPABASE_URL = resolved.url;
-    SUPABASE_KEY = resolved.key;
-    supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-        db: { schema: 'public' },
-        auth: {
-            autoRefreshToken: true,
-            persistSession: true,
-            detectSessionInUrl: true,
-        },
-    });
-}
-
-/**
- * Returns true if a custom (non-production) Supabase config is active via localStorage.
- */
-export function isCustomSupabaseConfig(): boolean {
-    return localStorage.getItem('supabaseCustomConfig') !== null;
-}
-
-/**
- * Returns true if a self-hosted global config is set via config.js.
- */
-export function isSelfHostedConfig(): boolean {
-    return !!(window.__SUPABASE_CONFIG__?.url && window.__SUPABASE_CONFIG__?.key);
-}
-
-/**
- * Returns the localStorage key that the Supabase client uses to store the auth token.
- * Mirrors the logic in @supabase/supabase-js SupabaseClient constructor:
- *   `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`
- */
-export function getSupabaseStorageKey(): string {
-    const url = new URL(SUPABASE_URL);
-    return `sb-${url.hostname.split(".")[0]}-auth-token`;
-}
-
-/**
- * Checks whether a Supabase auth token exists in localStorage
- * for the currently configured Supabase URL.
- */
-export function hasSupabaseSession(): boolean {
-    return localStorage.getItem(getSupabaseStorageKey()) !== null;
 }
 
 export { supabase, SUPABASE_URL, SUPABASE_KEY };
