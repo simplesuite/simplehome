@@ -33,6 +33,20 @@ Use your existing SimpleSuite account, install it as a progressive web app (PWA)
 - **Multiple properties and sharing.** Switch between properties, invite household members, and compare maintenance and spending in **Settings → Property reporting** with cloud Pro or on a self-hosted backend.
 - **Responsive layout.** Use the floating tabs on a phone or the sidebar and wider History table on desktop. Choose Light, Dark, or System appearance.
 
+### Free vs. Pro on the cloud version
+
+Pro is $5/month. Self-hosted backends always have every feature.
+
+| Feature | Free | Pro |
+|---|:-:|:-:|
+| Work history, reminders, assets, and small projects | ✅ | ✅ |
+| CSV and JSON exports | ✅ | ✅ |
+| Properties | 1 | Multiple |
+| Invite household members | | ✅ |
+| Property reporting across properties | | ✅ |
+
+A Free account can accept a Pro owner's invitation as its one property.
+
 ## Screenshots
 
 These screens use a sample household.
@@ -87,13 +101,7 @@ Open `http://localhost:3000`. The development app uses the built-in SimpleSuite 
 
 Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` to your project URL and browser publishable or anon key.
 
-For an existing Supabase project, apply the pending simpleHome SQL migrations in order. An existing simpleHome installation only needs the unapplied migrations.
-
-| Migration | Purpose |
-|---|---|
-| [`20261215000100_simplehome.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/supabase/migrations/20261215000100_simplehome.sql) | Creates the household, work history, asset, project, and reminder schema |
-| [`20261215000200_simplehome_delete_projects.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/supabase/migrations/20261215000200_simplehome_delete_projects.sql) | Enables project deletion and keeps linked work entries in History |
-| [`20261215000400_simplehome_member_invitations.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/supabase/migrations/20261215000400_simplehome_member_invitations.sql) | Lets household owners find SimpleSuite accounts and send in-app invitations |
+For an existing Supabase project, apply the simpleHome migrations from [simplesuite-selfhost](https://github.com/simplesuite/simplesuite-selfhost/tree/master/supabase/migrations) in timestamp order. An existing simpleHome installation only needs the migrations it hasn't applied yet.
 
 simpleHome checks backend settings in this order.
 
