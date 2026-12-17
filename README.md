@@ -88,10 +88,11 @@ Most home maintenance apps I tried were either too complicated to keep up with, 
 
 You may notice there aren't any issues in here. Feel free to add some if you wish.
 
-## An Open-Source Alternative To
+## A Simpler, Open-Source Alternative To
 
 - HomeZada
-- Homebinder
+- Dwellin
+- HomeQueue
 - Spreadsheets and notes apps used as a home maintenance log
 
 ## Tech Stack
