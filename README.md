@@ -78,6 +78,22 @@ Supabase row-level security scopes home records to household members. Members ca
 
 If Pro ends, records and memberships are retained. Free accounts can access one eligible property, with owned properties taking priority. Collaborators regain access to a shared property when its owner restores Pro.
 
+## Background of this Project / Disclaimers
+
+I did NOT make this to make money. I made it to have one easy place to keep track of what has been done around the house, what it cost, and what needs attention next.
+
+The hosted version's Pro plan is ONLY there to cover hosting fees from supabase and vercel. The core features are free on the hosted version, and if you self-host the backend, every feature is free - FOREVER.
+
+Most home maintenance apps I tried were either too complicated to keep up with, or too simple to be useful. I wanted something I could actually maintain, with full control of my data. So I kept it simple: a history of work, reminders for what's next, and a place for the details of the things in your home.
+
+You may notice there aren't any issues in here. Feel free to add some if you wish.
+
+## An Open-Source Alternative To
+
+- HomeZada
+- Homebinder
+- Spreadsheets and notes apps used as a home maintenance log
+
 ## Tech Stack
 
 | Layer | Technology |
