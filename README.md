@@ -21,29 +21,34 @@
 
 simpleHome gives your household one place to remember what was done, what it cost, and what needs attention next. Look up the paint you used on the garage trim, check the furnace filter size from the store, or see what you spent on last year's landscaping.
 
-Use your existing SimpleSuite account, install it as a progressive web app (PWA), or self-host it with the rest of the suite.
+It's a mobile-first progressive web app (PWA) you can install on iOS, Android, or desktop, or self-host with Docker. The hosted version is free for a single property, with a paid Pro plan for sharing and multiple properties. Self-hosting has every feature, free.
 
 ## Features
 
-- **Work history.** Log repairs, maintenance, and one-off jobs. Backdate work, add notes, and link entries to an area, asset, or project.
-- **Maintenance reminders.** Schedule one-time, annual, or completion-based repeats. Complete a reminder to log the work, delay it to a date you choose, or dismiss that occurrence. Reminders appear in the app.
-- **Assets.** Keep model numbers, installation dates, manual links, custom specifications, and service history together.
-- **Small projects.** Track checklists, status, estimates, and actual spending from linked work entries. Work entries stay in History when a project is deleted.
-- **Costs and exports.** Enter a total or itemize costs in USD. Export your filtered History as CSV or download household records as JSON from **Settings → Household data**.
-- **Multiple properties and sharing.** Switch between properties, invite household members, and compare maintenance and spending in **Settings → Property reporting** with cloud Pro or on a self-hosted backend.
-- **Responsive layout.** Use the floating tabs on a phone or the sidebar and wider History table on desktop. Choose Light, Dark, or System appearance.
+- **Work history** — Log repairs, maintenance, and one-off jobs. Backdate work, add notes, and link entries to an area, asset, or project
+- **Maintenance reminders** — Schedule one-time, annual, or completion-based repeats. Complete a reminder to log the work, delay it, or dismiss that occurrence
+- **Assets** — Keep model numbers, installation dates, manual links, custom specifications, and service history together
+- **Small projects** — Track checklists, status, estimates, and actual spending from linked work entries
+- **Costs and exports** — Enter a total or itemize costs in USD. Export History as CSV or download household records as JSON
+- **Multiple properties** — Switch between properties *(Pro on the hosted version; free accounts get one property)*
+- **Household sharing** — Invite household members to view and edit shared records *(Pro on the hosted version)*
+- **Property reporting** — Compare maintenance and spending across properties *(Pro on the hosted version)*
+- **Dark & light mode** — Light, Dark, or System appearance
+- **Responsive layout** — Floating tabs on a phone, sidebar and wider History table on desktop
+- **Installable PWA** — Add to home screen on any device
+- **Self-hostable** — Run on your own server via [simplesuite-selfhost](https://github.com/simplesuite/simplesuite-selfhost)
 
-### Free vs. Pro on the cloud version
+### Free vs. Pro on the hosted version
 
-Pro is $5/month. Self-hosted backends always have every feature.
+Everything not listed here is free on the hosted version. Self-hosted installs always have all features.
 
 | Feature | Free | Pro |
-|---|:-:|:-:|
-| Work history, reminders, assets, and small projects | ✅ | ✅ |
+|---------|:----:|:---:|
+| Work history, reminders, assets, projects | ✅ | ✅ |
 | CSV and JSON exports | ✅ | ✅ |
-| Properties | 1 | Multiple |
+| Number of properties | 1 | Unlimited |
 | Invite household members | | ✅ |
-| Property reporting across properties | | ✅ |
+| Property reporting | | ✅ |
 
 A Free account can accept a Pro owner's invitation as its one property.
 
@@ -67,11 +72,11 @@ These screens use a sample household.
 |:-:|:-:|
 | ![Mobile maintenance with scheduled reminders and completion actions](readme_assets/mobile-maintenance.png) | ![Mobile asset list with furnace filter specifications and service history](readme_assets/mobile-assets.png) |
 
-## Data access
+## Data notice
 
-Supabase row-level security scopes home records to household members. Members can view and edit shared records, and household owners manage invitations and membership. You can run simpleHome on your own Supabase instance through the self-hosted setup.
+Supabase row-level security scopes home records to household members. Members can view and edit shared records, and household owners manage invitations and membership. If you are extra concerned about data privacy, self-host the backend.
 
-Cloud Free covers one property. A Free account can accept a Pro owner’s invitation as its one property. Cloud Pro also enables invitations, multiple properties, and reporting across properties. If Pro ends, records and memberships are retained. Free accounts can access one eligible property, with owned properties taking priority. Collaborators regain access to a shared property when its owner restores Pro.
+If Pro ends, records and memberships are retained. Free accounts can access one eligible property, with owned properties taking priority. Collaborators regain access to a shared property when its owner restores Pro.
 
 ## Tech Stack
 
@@ -97,7 +102,7 @@ npm run dev
 
 Open `http://localhost:3000`. The development app uses the built-in SimpleSuite backend by default.
 
-### Use your own Supabase project
+### Environment Variables
 
 Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` to your project URL and browser publishable or anon key.
 
@@ -113,14 +118,6 @@ simpleHome checks backend settings in this order.
 ## Self-Hosting
 
 Use the [simplesuite-selfhost](https://github.com/simplesuite/simplesuite-selfhost) migration job and frontend configuration to run simpleHome alongside the other SimpleSuite apps. Set `FRONTEND_APP=simplehome` to run just this frontend, or use the all-frontends Compose file. The frontend container writes `config.js` at startup.
-
-## Vercel
-
-Build with `npm run build` and serve `dist/`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` to select a backend at build time. For confirmation and password reset emails, add your public site URL and its `/reset-password` route to your Supabase Auth redirect allow list. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
-
-For the SimpleSuite cloud backend, apply the shared migrations and the [cloud Pro migration](supabase/cloud/20261215000300_simplehome_pro.sql) in timestamp order before deploying the app update. The Pro migration uses the cloud `public.user_entitlements` table with `user_id`, `app_key`, `plan`, and `status` columns. Active and trialing `simplehome` Pro entitlements unlock Pro access. Self-hosted backends use the shared migrations and have full access.
-
-Cloud users can upgrade or manage billing in **Settings → Subscription**. Both Stripe Edge Functions look up the plan in the shared `app_plans` table. Add an active row with `app_key = simplehome`, `plan = pro`, the $5/month Stripe Price ID in `stripe_price_id`, and `https://home.simplesuite.dev/settings` in `settings_url`. The billing webhook writes the `simplehome` entitlement, including `current_period_end` and `cancel_at_period_end`.
 
 ## Project Structure
 
