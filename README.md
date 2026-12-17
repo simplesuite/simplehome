@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/simplesuite/simplehome/blob/main/LICENSE"><img src="https://img.shields.io/github/license/simplesuite/simplehome" alt="License" /></a>
+  <a href="https://github.com/simplesuite/simplehome/blob/master/LICENSE"><img src="https://img.shields.io/github/license/simplesuite/simplehome" alt="License" /></a>
   <a href="https://github.com/simplesuite/simplehome/stargazers"><img src="https://img.shields.io/github/stars/simplesuite/simplehome" alt="Stars" /></a>
   <a href="https://github.com/simplesuite/simplehome/issues"><img src="https://img.shields.io/github/issues/simplesuite/simplehome" alt="Issues" /></a>
   <a href="https://supabase.com"><img src="https://supabase.com/badge-made-with-supabase.svg" alt="Made with Supabase" /></a>
@@ -64,7 +64,7 @@ Cloud Free covers one property. A Free account can accept a Pro owner’s invita
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, TypeScript, Vite 8 |
-| UI | MUI 7 |
+| UI | MUI 9 |
 | Backend | Supabase Auth and PostgreSQL with row-level security |
 | Routing | React Router 7 |
 | PWA | Vite PWA plugin and Workbox |
@@ -91,8 +91,8 @@ For an existing Supabase project, apply the pending simpleHome SQL migrations in
 
 | Migration | Purpose |
 |---|---|
-| [`20261215000100_simplehome.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/main/supabase/migrations/20261215000100_simplehome.sql) | Creates the household, work history, asset, project, and reminder schema |
-| [`20261215000200_simplehome_delete_projects.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/main/supabase/migrations/20261215000200_simplehome_delete_projects.sql) | Enables project deletion and keeps linked work entries in History |
+| [`20261215000100_simplehome.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/supabase/migrations/20261215000100_simplehome.sql) | Creates the household, work history, asset, project, and reminder schema |
+| [`20261215000200_simplehome_delete_projects.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/supabase/migrations/20261215000200_simplehome_delete_projects.sql) | Enables project deletion and keeps linked work entries in History |
 | [`20261215000400_simplehome_member_invitations.sql`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/supabase/migrations/20261215000400_simplehome_member_invitations.sql) | Lets household owners find SimpleSuite accounts and send in-app invitations |
 
 simpleHome checks backend settings in this order.
