@@ -29,6 +29,33 @@ import { useColorScheme, type Theme } from '@mui/material/styles';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import Add from '@mui/icons-material/Add';
+import BuildOutlined from '@mui/icons-material/BuildOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked';
+import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
+import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
+import SettingsBrightness from '@mui/icons-material/SettingsBrightness';
+import HomeOutlined from '@mui/icons-material/HomeOutlined';
+import GroupOutlined from '@mui/icons-material/GroupOutlined';
+import BarChartOutlined from '@mui/icons-material/BarChartOutlined';
+import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
+import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
+import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
+import StorageOutlined from '@mui/icons-material/StorageOutlined';
+import KeyOutlined from '@mui/icons-material/KeyOutlined';
+import YardOutlined from '@mui/icons-material/YardOutlined';
+import KitchenOutlined from '@mui/icons-material/KitchenOutlined';
+import BathtubOutlined from '@mui/icons-material/BathtubOutlined';
+import GarageOutlined from '@mui/icons-material/GarageOutlined';
+import ThermostatOutlined from '@mui/icons-material/ThermostatOutlined';
+import WaterDropOutlined from '@mui/icons-material/WaterDropOutlined';
+import RoofingOutlined from '@mui/icons-material/RoofingOutlined';
+import ElectricalServicesOutlined from '@mui/icons-material/ElectricalServicesOutlined';
+import BedOutlined from '@mui/icons-material/BedOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import HistoryIcon from '@mui/icons-material/History';
@@ -85,6 +112,29 @@ function Empty({ children }: { children: string }) {
     return <Typography color="text.secondary" variant="body2" sx={{ py: 1.5 }}>{children}</Typography>;
 }
 
+const areaIcons: [RegExp, typeof BuildOutlined][] = [
+    [/kitchen|appliance/i, KitchenOutlined], [/bath|shower|toilet/i, BathtubOutlined],
+    [/garage|shop/i, GarageOutlined], [/yard|lawn|garden|deck|patio|outdoor/i, YardOutlined],
+    [/hvac|furnace|heat|cool|air|thermostat|filter/i, ThermostatOutlined], [/plumb|water|pipe|sump|hose/i, WaterDropOutlined],
+    [/roof|gutter|exterior|siding|window/i, RoofingOutlined], [/electric|light|outlet|panel/i, ElectricalServicesOutlined],
+    [/bed|living|bedroom|basement|attic/i, BedOutlined],
+];
+function AreaIcon({ area, title, fallback: Fallback = BuildOutlined, ...props }: {
+    area?: string; title?: string; fallback?: typeof BuildOutlined; fontSize?: 'small' | 'medium';
+}) {
+    const text = `${area ?? ''} ${title ?? ''}`;
+    const Icon = areaIcons.find(([pattern]) => pattern.test(text))?.[1] ?? Fallback;
+    return <Icon {...props} />;
+}
+
+function IconBadge({ children, color = 'primary' }: { children: ReactNode; color?: 'primary' | 'error' | 'warning' | 'inherit' }) {
+    return <Box aria-hidden sx={theme => ({
+        display: 'grid', placeItems: 'center', width: 38, height: 38, flexShrink: 0, borderRadius: '12px',
+        color: color === 'inherit' ? 'text.secondary' : `${color}.main`,
+        bgcolor: color === 'inherit' ? 'action.hover' : `rgb(${theme.vars!.palette[color].mainChannel} / 0.12)`,
+    })}>{children}</Box>;
+}
+
 function PageActions({ children }: { children: ReactNode }) {
     return <Stack direction="row" sx={{ ...actionStyles, justifyContent: 'flex-end' }}>{children}</Stack>;
 }
@@ -114,8 +164,9 @@ function LogRows({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
             const asset = data.assets.find(item => item.id === log.asset_id);
             const project = data.projects.find(item => item.id === log.project_id);
             const names = [log.area, asset?.name, project?.name].filter(Boolean);
-            return <ListItem disableGutters key={log.id} sx={row}>
-                <Stack spacing={0.5} sx={{ alignItems: 'flex-start', flex: '1 1 12rem', minWidth: 0 }}>
+            return <ListItem disableGutters key={log.id} sx={{ ...row, flexWrap: 'nowrap' }}>
+                <IconBadge><AreaIcon area={log.area} title={log.title} fontSize="small" /></IconBadge>
+                <Stack spacing={0.5} sx={{ alignItems: 'flex-start', flex: '1 1 0', minWidth: 0 }}>
                     <EntryButton onClick={() => edit({ kind: 'log', log })}>{log.title}</EntryButton>
                     <Typography variant="body2" color="text.secondary">{[dateLabel(log.worked_on), ...names].join(' · ')}</Typography>
                     <LogDetails log={log} />
@@ -170,12 +221,8 @@ function ReminderRows({ reminders, data, edit }: PageProps & { reminders: Remind
             const urgency = urgencyOf(reminder);
             const color = urgencyColor[urgency];
             return <ListItem disableGutters key={reminder.id} sx={{ ...row, flexWrap: 'nowrap', alignItems: 'center' }}>
-                <Box aria-hidden sx={theme => ({
-                    display: 'grid', placeItems: 'center', width: 38, height: 38, flexShrink: 0, borderRadius: '12px',
-                    color: color === 'inherit' ? 'text.secondary' : `${color}.main`,
-                    bgcolor: color === 'inherit' ? 'action.hover' : `rgb(${theme.vars!.palette[color].mainChannel} / 0.12)`,
-                })}>{reminder.closed ? <Check fontSize="small" /> : urgency === 'overdue' ? <WarningAmber fontSize="small" />
-                    : <EventRepeat fontSize="small" />}</Box>
+                <IconBadge color={color}>{reminder.closed ? <Check fontSize="small" /> : urgency === 'overdue' ? <WarningAmber fontSize="small" />
+                    : <AreaIcon area={reminder.area || asset?.area} title={reminder.title} fallback={EventRepeat} fontSize="small" />}</IconBadge>
                 <Stack spacing={0.25} sx={{ alignItems: 'flex-start', flex: '1 1 0', minWidth: 0 }}>
                     <EntryButton onClick={() => edit({ kind: 'reminder', reminder })}>{reminder.title}</EntryButton>
                     <Typography variant="body2" color="text.secondary">
@@ -260,14 +307,14 @@ function Overview({ data, edit, household }: PageProps & { household: Household 
             gridTemplateRows: { lg: 'min-content 1fr' },
         }}>
             <Surface component="section" sx={{ gridArea: 'upcoming' }}>
-                <SectionHeading title="Upcoming maintenance">
+                <SectionHeading title="Upcoming maintenance" icon={<EventRepeat fontSize="small" />}>
                     <Button size="small" component={RouterLink} to="/maintenance" endIcon={<ChevronRight />}>All upkeep</Button>
                 </SectionHeading>
                 {upcoming.length ? <ReminderRows reminders={upcoming} data={data} edit={edit} />
                     : <Empty>No upcoming reminders. Add one when there’s something you want to remember.</Empty>}
             </Surface>
             <Box component="section" sx={{ gridArea: 'projects', minWidth: 0 }}>
-                <SectionHeading title="Active projects">
+                <SectionHeading title="Active projects" icon={<FolderOutlined fontSize="small" />}>
                     <Button size="small" component={RouterLink} to="/projects" endIcon={<ChevronRight />}>Projects</Button>
                 </SectionHeading>
                 {activeProjects.length ? <Stack direction="row" sx={{ gap: 1, mt: 1, overflowX: 'auto', pb: 0.5 }}>
@@ -275,7 +322,7 @@ function Overview({ data, edit, household }: PageProps & { household: Household 
                 </Stack> : <Surface sx={{ mt: 1 }}><Empty>Add a project to track work that takes several steps.</Empty></Surface>}
             </Box>
             <Surface component="section" sx={{ gridArea: 'history' }}>
-                <SectionHeading title="Recent work">
+                <SectionHeading title="Recent work" icon={<BuildOutlined fontSize="small" />}>
                     <Button size="small" component={RouterLink} to="/history" startIcon={<HistoryIcon />}>History</Button>
                 </SectionHeading>
                 {data.logs.length ? <LogRows logs={data.logs.slice(0, 5)} data={data} edit={edit} />
@@ -387,7 +434,7 @@ function History({ household, data, edit }: PageProps & { household: Household }
 
 function UpkeepGroup({ title, count, color, children }: { title: string; count: number; color: 'error' | 'warning' | 'primary'; children: ReactNode }) {
     return <Surface component="section" sx={{ borderLeft: '4px solid', borderLeftColor: `${color}.main` }}>
-        <SectionHeading title={title}><Chip size="small" color={color} variant="outlined" label={count} /></SectionHeading>
+        <SectionHeading title={title} icon={color === 'error' ? <WarningAmber fontSize="small" /> : <EventRepeat fontSize="small" />}><Chip size="small" color={color} variant="outlined" label={count} /></SectionHeading>
         {children}
     </Surface>;
 }
@@ -417,7 +464,7 @@ function Maintenance({ data, edit }: PageProps) {
             </Stack>
             <Stack spacing={2} sx={{ minWidth: 0 }}>
                 {suggestions.length > 0 && <Surface component="section">
-                    <SectionHeading title="Suggestions" />
+                    <SectionHeading title="Suggestions" icon={<LightbulbOutlined fontSize="small" />} />
                     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 1 }}>
                         {suggestions.map(title => <Chip key={title} label={title} variant="outlined" color="primary"
                             icon={<AddCircleOutlined />} onClick={() => edit({ kind: 'reminder', title, annual: true })} />)}
@@ -473,7 +520,7 @@ function DetailHeading({ icon, title, subtitle, edit }: {
             <Typography component="h2" variant="subtitle2" sx={{ fontWeight: 700 }}>{title}</Typography>
             {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
         </Box>
-        <Button size="small" onClick={edit}>Edit</Button>
+        <Button size="small" startIcon={<EditOutlined />} onClick={edit}>Edit</Button>
     </Stack>;
 }
 
@@ -499,7 +546,7 @@ function Assets({ data, edit }: PageProps) {
             if (history.length) details.push({ label: 'Last work', value: dateLabel(history[0].worked_on) });
             return <Surface component="article" variant="outlined" key={asset.id} sx={{ borderRadius: '20px' }}>
                 <Stack spacing={1.25}>
-                    <DetailHeading icon={<Inventory2Outlined fontSize="small" />} title={asset.name} subtitle={asset.area}
+                    <DetailHeading icon={<AreaIcon area={asset.area} title={asset.name} fallback={Inventory2Outlined} fontSize="small" />} title={asset.name} subtitle={asset.area}
                         edit={() => edit({ kind: 'asset', asset })} />
                     <InfoGrid entries={details} />
                     {asset.notes && <Typography variant="body2" sx={noteStyle}>{asset.notes}</Typography>}
@@ -508,8 +555,8 @@ function Assets({ data, edit }: PageProps) {
                     {reminders.length > 0 && <ReminderRows reminders={reminders} data={data} edit={edit} />}
                     <Stack direction="row" sx={actionStyles}>
                         <Button size="small" variant="contained" aria-label={`Log work for ${asset.name}`}
-                            onClick={() => edit({ kind: 'log', asset })}>Log work</Button>
-                        <Button size="small" onClick={() => edit({ kind: 'reminder', asset })}>Add reminder</Button>
+                            startIcon={<BuildOutlined />} onClick={() => edit({ kind: 'log', asset })}>Log work</Button>
+                        <Button size="small" startIcon={<Add />} onClick={() => edit({ kind: 'reminder', asset })}>Add reminder</Button>
                     </Stack>
                     <LinkedHistory logs={history} data={data} edit={edit} />
                 </Stack>
@@ -548,13 +595,14 @@ function Projects({ data, edit }: PageProps) {
                     {project.checklist.length > 0 && <List disablePadding>
                         {project.checklist.map((step, index) => <ListItem disableGutters key={index} sx={{ py: 0.25, gap: 1 }}>
                             <Box component="span" role="img" aria-label={step.done ? 'Complete' : 'Pending'}
-                                sx={{ color: 'primary.main' }}>{step.done ? '✓' : '○'}</Box>
+                                sx={{ color: step.done ? 'primary.main' : 'text.secondary', display: 'flex' }}>
+                                {step.done ? <CheckCircle fontSize="small" /> : <RadioButtonUnchecked fontSize="small" />}</Box>
                             <Typography variant="body2" color={step.done ? 'text.secondary' : 'text.primary'}>{step.label}</Typography>
                         </ListItem>)}
                     </List>}
                     <Stack direction="row" sx={{ ...actionStyles, justifyContent: 'space-between' }}>
-                        <Button size="small" variant="contained" onClick={() => edit({ kind: 'log', project })}>Log project work</Button>
-                        <Button size="small" color="error" aria-label={`Delete project ${project.name}`}
+                        <Button size="small" variant="contained" startIcon={<BuildOutlined />} onClick={() => edit({ kind: 'log', project })}>Log project work</Button>
+                        <Button size="small" color="error" startIcon={<DeleteOutlined />} aria-label={`Delete project ${project.name}`}
                             onClick={() => edit({ kind: 'delete-project', project })}>Delete project</Button>
                     </Stack>
                     <LinkedHistory logs={logs} data={data} edit={edit} />
@@ -582,7 +630,7 @@ function HouseholdExport({ household }: { household: Household }) {
 
     return <Surface component="section">
         <Stack spacing={1.25} sx={{ alignItems: 'flex-start' }}>
-            <SectionHeading title="Household data" />
+            <SectionHeading title="Household data" icon={<StorageOutlined fontSize="small" />} />
             <Typography variant="body2" color="text.secondary">
                 Download work history, assets, projects, and maintenance reminders for {household.name}.
             </Typography>
@@ -619,14 +667,14 @@ function Settings({ household, households, choose, create, email, userId, signOu
             <Stack spacing={2} sx={{ minWidth: 0 }}>
                 <Surface component="section">
                     <Stack spacing={1.25}>
-                        <SectionHeading title="Household" />
+                        <SectionHeading title="Household" icon={<HomeOutlined fontSize="small" />} />
                         {pro && households.length > 1 ? <SelectField label="Current household" value={household.id}
                             onChange={event => choose(event.target.value)} sx={{ maxWidth: 360 }}>
                             {households.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                         </SelectField> : <Typography variant="body2">{household.name}</Typography>}
                         {pro ? <Stack direction="row" sx={actionStyles}>
                             <Button variant="outlined" startIcon={<Add />} onClick={() => setAddingHousehold(true)}>New household</Button>
-                            <Button onClick={join}>Join with an invite code</Button>
+                            <Button startIcon={<KeyOutlined />} onClick={join}>Join with an invite code</Button>
                         </Stack> : <>
                             <Typography variant="body2" color="text.secondary">{additionalPropertyMessage}</Typography>
                             <Button href="#subscription" sx={{ alignSelf: 'flex-start' }}>Subscription settings</Button>
@@ -634,7 +682,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
                     </Stack>
                 </Surface>
                 {owner && <Surface component="section">
-                    <SectionHeading title="Household members">{pro && <Button size="small" variant="outlined"
+                    <SectionHeading title="Household members" icon={<GroupOutlined fontSize="small" />}>{pro && <Button size="small" variant="outlined" startIcon={<PersonAddAltOutlined />}
                         onClick={() => setMemberAction('invite')}>Invite member</Button>}</SectionHeading>
                     <Typography variant="body2" color="text.secondary">{pro ? 'Members can view and edit this household’s records.'
                         : 'Sharing a property requires simpleHome Pro.'}</Typography>
@@ -657,7 +705,7 @@ function Settings({ household, households, choose, create, email, userId, signOu
                 </Surface>}
                 <HouseholdExport household={household} />
                 <Surface component="section">
-                    <SectionHeading title="Property reporting">{pro && <Button component={RouterLink} to="/reports">View report</Button>}</SectionHeading>
+                    <SectionHeading title="Property reporting" icon={<BarChartOutlined fontSize="small" />}>{pro && <Button component={RouterLink} to="/reports">View report</Button>}</SectionHeading>
                     <Typography variant="body2" color="text.secondary">{pro ? 'Compare work history and recorded spending across properties.'
                         : 'Cross-property reporting requires simpleHome Pro.'}</Typography>
                 </Surface>
@@ -665,20 +713,20 @@ function Settings({ household, households, choose, create, email, userId, signOu
             <Stack spacing={2} sx={{ minWidth: 0 }}>
                 <SubscriptionSettings subscription={subscription} retry={retryPlan} />
                 <Surface component="section">
-                    <SectionHeading title="Appearance" />
+                    <SectionHeading title="Appearance" icon={<PaletteOutlined fontSize="small" />} />
                     <ToggleButtonGroup size="small" exclusive value={mode ?? 'dark'} aria-label="Color mode"
                         onChange={(_event, next: 'system' | 'light' | 'dark' | null) => { if (next) setMode(next); }}
                         sx={{ mt: 1, '& .MuiToggleButton-root': { textTransform: 'none', px: 1.75 } }}>
-                        <ToggleButton value="light">Light</ToggleButton>
-                        <ToggleButton value="dark">Dark</ToggleButton>
-                        <ToggleButton value="system">System</ToggleButton>
+                        <ToggleButton value="light"><LightModeOutlined fontSize="small" sx={{ mr: 0.75 }} />Light</ToggleButton>
+                        <ToggleButton value="dark"><DarkModeOutlined fontSize="small" sx={{ mr: 0.75 }} />Dark</ToggleButton>
+                        <ToggleButton value="system"><SettingsBrightness fontSize="small" sx={{ mr: 0.75 }} />System</ToggleButton>
                     </ToggleButtonGroup>
                 </Surface>
                 <Surface component="section">
-                    <SectionHeading title="Account" />
+                    <SectionHeading title="Account" icon={<PersonOutlined fontSize="small" />} />
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>{email}</Typography>
                     <Stack direction="row" sx={{ ...actionStyles, mt: 1 }}>
-                        <Button variant="outlined" onClick={() => { void signOut().catch(problem => setError(errorMessage(problem))); }}>Sign out</Button>
+                        <Button variant="outlined" startIcon={<LogoutOutlined />} onClick={() => { void signOut().catch(problem => setError(errorMessage(problem))); }}>Sign out</Button>
                     </Stack>
                 </Surface>
             </Stack>

@@ -1,3 +1,4 @@
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -41,7 +42,7 @@ export function SubscriptionSettings({ subscription, retry }: {
         scrollMarginTop: 'calc(var(--workspace-top-offset, env(safe-area-inset-top, 0px)) + 16px)',
     }}>
         <Stack spacing={1.25}>
-            <SectionHeading title="Subscription">
+            <SectionHeading title="Subscription" icon={<WorkspacePremiumOutlined fontSize="small" />}>
                 {state && <Chip size="small" variant={upgrade || state === 'self-hosted' ? 'outlined' : 'filled'} {...labels[state]} />}
             </SectionHeading>
             {!state && <Alert severity="warning" action={<Button color="inherit" onClick={retry}>Retry</Button>}>
