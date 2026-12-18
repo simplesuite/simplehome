@@ -38,6 +38,9 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import AccessTime from '@mui/icons-material/AccessTime';
 import Close from '@mui/icons-material/Close';
+import WarningAmber from '@mui/icons-material/WarningAmber';
+import EventRepeat from '@mui/icons-material/EventRepeat';
+import AddCircleOutlined from '@mui/icons-material/AddCircleOutlined';
 import LinearProgress from '@mui/material/LinearProgress';
 import IconButton from '@mui/material/IconButton';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
@@ -127,8 +130,9 @@ function ReminderActions({ reminder, edit }: { reminder: Reminder; edit: OpenEdi
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const choose = (state: EditorState) => { setAnchor(null); edit(state); };
     return <Stack direction="row" sx={actionStyles}>
-        <Button size="small" variant="outlined" startIcon={<Check />}
-            onClick={() => edit({ kind: 'log', reminder })}>Complete</Button>
+        <Button size="small" variant="outlined" aria-label={`Complete ${reminder.title}`}
+            startIcon={<Check sx={{ mr: { xs: -1.25, sm: 0 } }} />}
+            onClick={() => edit({ kind: 'log', reminder })}><Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Complete</Box></Button>
         <IconButton size="small" aria-label={`More actions for ${reminder.title}`} aria-haspopup="menu"
             onClick={event => setAnchor(event.currentTarget)}><MoreVert fontSize="small" /></IconButton>
         <Menu open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}>
@@ -138,20 +142,47 @@ function ReminderActions({ reminder, edit }: { reminder: Reminder; edit: OpenEdi
     </Stack>;
 }
 
+type Urgency = 'overdue' | 'soon' | 'later' | 'closed';
+const urgencyColor = { overdue: 'error', soon: 'warning', later: 'primary', closed: 'inherit' } as const;
+
+function daysUntil(due: string) {
+    return Math.round((new Date(due + 'T12:00:00').getTime() - new Date(today() + 'T12:00:00').getTime()) / 86400000);
+}
+
+function urgencyOf(reminder: Reminder): Urgency {
+    if (reminder.closed) return 'closed';
+    const days = daysUntil(effectiveDue(reminder));
+    return days < 0 ? 'overdue' : days <= 7 ? 'soon' : 'later';
+}
+
+function dueText(reminder: Reminder) {
+    const days = daysUntil(effectiveDue(reminder));
+    const when = days < 0 ? `Overdue ${-days}d` : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow'
+        : days <= 7 ? `Due in ${days}d` : 'Due ' + dateLabel(effectiveDue(reminder));
+    return reminder.snoozed_until ? 'Delayed · ' + when : when;
+}
+
 function ReminderRows({ reminders, data, edit }: PageProps & { reminders: Reminder[] }) {
     return <List disablePadding>
         {reminders.map(reminder => {
             const asset = data.assets.find(item => item.id === reminder.asset_id);
             const previous = data.logs.find(log => log.reminder_id === reminder.id);
-            const due = effectiveDue(reminder);
-            const status = reminder.closed ? 'Closed' : due < today() ? 'Overdue' : reminder.snoozed_until ? 'Delayed until' : 'Due';
-            return <ListItem disableGutters key={reminder.id} sx={row}>
-                <Stack spacing={0.5} sx={{ alignItems: 'flex-start', flex: '1 1 12rem', minWidth: 0 }}>
+            const urgency = urgencyOf(reminder);
+            const color = urgencyColor[urgency];
+            return <ListItem disableGutters key={reminder.id} sx={{ ...row, flexWrap: 'nowrap', alignItems: 'center' }}>
+                <Box aria-hidden sx={theme => ({
+                    display: 'grid', placeItems: 'center', width: 38, height: 38, flexShrink: 0, borderRadius: '12px',
+                    color: color === 'inherit' ? 'text.secondary' : `${color}.main`,
+                    bgcolor: color === 'inherit' ? 'action.hover' : `rgb(${theme.vars!.palette[color].mainChannel} / 0.12)`,
+                })}>{reminder.closed ? <Check fontSize="small" /> : urgency === 'overdue' ? <WarningAmber fontSize="small" />
+                    : <EventRepeat fontSize="small" />}</Box>
+                <Stack spacing={0.25} sx={{ alignItems: 'flex-start', flex: '1 1 0', minWidth: 0 }}>
                     <EntryButton onClick={() => edit({ kind: 'reminder', reminder })}>{reminder.title}</EntryButton>
                     <Typography variant="body2" color="text.secondary">
-                        <Box component="span" sx={{ color: status === 'Overdue' ? 'error.main' : 'inherit' }}>
-                            {status}{!reminder.closed && ' ' + dateLabel(due)}
-                        </Box>{[reminder.area, asset?.name].filter(Boolean).map((part, index) => <span key={index}> · {part}</span>)}
+                        {reminder.closed ? 'Closed' : <Box component="span" sx={{
+                            color: color === 'inherit' ? 'inherit' : `${color}.main`, fontWeight: urgency === 'later' ? 400 : 700,
+                        }}>{dueText(reminder)}</Box>}
+                        {[reminder.area, asset?.name].filter(Boolean).map((part, index) => <span key={index}> · {part}</span>)}
                     </Typography>
                     {previous && <Typography variant="caption" color="text.secondary" sx={noteStyle}>
                         Last logged {dateLabel(previous.worked_on)}{previous.cost_cents !== null && ' · ' + money(previous.cost_cents)}
@@ -354,40 +385,55 @@ function History({ household, data, edit }: PageProps & { household: Household }
     </>;
 }
 
+function UpkeepGroup({ title, count, color, children }: { title: string; count: number; color: 'error' | 'warning' | 'primary'; children: ReactNode }) {
+    return <Surface component="section" sx={{ borderLeft: '4px solid', borderLeftColor: `${color}.main` }}>
+        <SectionHeading title={title}><Chip size="small" color={color} variant="outlined" label={count} /></SectionHeading>
+        {children}
+    </Surface>;
+}
+
 function Maintenance({ data, edit }: PageProps) {
     const active = data.reminders.filter(item => !item.closed).sort(byDue);
     const closed = data.reminders.filter(item => item.closed);
+    const overdue = active.filter(item => urgencyOf(item) === 'overdue');
+    const soon = active.filter(item => urgencyOf(item) === 'soon');
+    const later = active.filter(item => urgencyOf(item) === 'later');
     const suggestions = [
         'Check gutters for clogs', 'Close hose bibs for winter', 'Flush the hot water tank',
     ].filter(title => !data.reminders.some(item => item.title.toLowerCase() === title.toLowerCase()));
-    return <>
-        <PageActions>
+    return <Stack spacing={2}>
+        <Stack direction="row" sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'flex-end' }}>
             <Button variant="contained" startIcon={<Add />} onClick={() => edit({ kind: 'reminder' })}>Add reminder</Button>
-        </PageActions>
-        <Box sx={{
-            ...splitColumns,
-            gridTemplateAreas: suggestions.length > 0
-                ? { xs: '"scheduled" "suggestions" "closed"', lg: '"scheduled suggestions" "closed suggestions"' }
-                : '"scheduled" "closed"',
-            ...(suggestions.length === 0 && { gridTemplateColumns: 'minmax(0, 1fr)' }),
-            gridTemplateRows: { lg: 'min-content 1fr' },
-        }}>
-            <Surface component="section" sx={{ gridArea: 'scheduled' }}>
-                <SectionHeading title="Scheduled" />
-                {active.length ? <ReminderRows reminders={active} data={data} edit={edit} /> : <Empty>No maintenance is scheduled.</Empty>}
-            </Surface>
-            {suggestions.length > 0 && <Surface component="section" sx={{ gridArea: 'suggestions' }}>
-                <SectionHeading title="Suggestions" />
-                <List disablePadding>{suggestions.map(title => <ListItem disableGutters sx={row} key={title}>
-                    <Typography>{title}</Typography>
-                    <Button size="small" variant="outlined" onClick={() => edit({ kind: 'reminder', title, annual: true })}>Set reminder</Button>
-                </ListItem>)}</List>
-            </Surface>}
-            {closed.length > 0 && <Surface component="section" sx={{ gridArea: 'closed' }}>
-                <SectionHeading title="Closed reminders" /><ReminderRows reminders={closed} data={data} edit={edit} />
-            </Surface>}
+        </Stack>
+        {active.length === 0 && <Surface component="section"><Empty>No maintenance is scheduled.</Empty></Surface>}
+        <Box sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' } }}>
+            <Stack spacing={2} sx={{ minWidth: 0 }}>
+                {overdue.length > 0 && <UpkeepGroup title="Overdue" count={overdue.length} color="error">
+                    <ReminderRows reminders={overdue} data={data} edit={edit} /></UpkeepGroup>}
+                {soon.length > 0 && <UpkeepGroup title="Next 7 days" count={soon.length} color="warning">
+                    <ReminderRows reminders={soon} data={data} edit={edit} /></UpkeepGroup>}
+                {later.length > 0 && <UpkeepGroup title="Later" count={later.length} color="primary">
+                    <ReminderRows reminders={later} data={data} edit={edit} /></UpkeepGroup>}
+            </Stack>
+            <Stack spacing={2} sx={{ minWidth: 0 }}>
+                {suggestions.length > 0 && <Surface component="section">
+                    <SectionHeading title="Suggestions" />
+                    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 1 }}>
+                        {suggestions.map(title => <Chip key={title} label={title} variant="outlined" color="primary"
+                            icon={<AddCircleOutlined />} onClick={() => edit({ kind: 'reminder', title, annual: true })} />)}
+                    </Stack>
+                </Surface>}
+                {closed.length > 0 && <Surface component="section" sx={{ py: 0 }}>
+                    <Accordion disableGutters elevation={0} sx={{ '&::before': { display: 'none' }, bgcolor: 'transparent' }}>
+                        <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: 0 }}>
+                            <Typography variant="subtitle1">Closed reminders ({closed.length})</Typography>
+                        </AccordionSummary>
+                        <AccordionDetails sx={{ px: 0, pt: 0 }}><ReminderRows reminders={closed} data={data} edit={edit} /></AccordionDetails>
+                    </Accordion>
+                </Surface>}
+            </Stack>
         </Box>
-    </>;
+    </Stack>;
 }
 
 function InfoGrid({ entries }: { entries: { label: string; value: string }[] }) {
