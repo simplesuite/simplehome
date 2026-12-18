@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { validateBackendKey, validateBackendUrl } from "./backendConfig";
 
 declare global {
     interface Window {
@@ -27,12 +28,14 @@ function getSupabaseConfig(): { url: string; key: string; source: 'runtime' | 'c
     if (customConfig) {
         try {
             const parsed = JSON.parse(customConfig);
-            if (parsed.url && parsed.key) {
-                return { url: parsed.url, key: parsed.key, source: 'custom' };
-            }
+            const url = validateBackendUrl(String(parsed?.url ?? ''));
+            const key = validateBackendKey(String(parsed?.key ?? ''));
+            if (url.valid && key.valid) return { url: url.url, key: key.key, source: 'custom' };
         } catch {
-            // Fall through to defaults
+            // Fall through to removal below
         }
+        // Ignore and drop a stored value that fails validation.
+        localStorage.removeItem('supabaseCustomConfig');
     }
 
     // 3. Build-time env vars, 4. Production defaults
@@ -56,12 +59,11 @@ export function backendConfigChanged() {
 }
 
 export function saveBackend(url: string, key: string) {
-    if (!key) throw new Error('Enter a Supabase anon or publishable key.');
-    const parsed = new URL(url);
-    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
-        throw new Error('Enter a valid HTTP or HTTPS Supabase base URL.');
-    }
-    localStorage.setItem('supabaseCustomConfig', JSON.stringify({ url: parsed.href.replace(/\/$/, ''), key }));
+    const checkedUrl = validateBackendUrl(url);
+    if (!checkedUrl.valid) throw new Error(checkedUrl.error);
+    const checkedKey = validateBackendKey(key);
+    if (!checkedKey.valid) throw new Error(checkedKey.error);
+    localStorage.setItem('supabaseCustomConfig', JSON.stringify({ url: checkedUrl.url, key: checkedKey.key }));
 }
 
 export function resetBackend() {
