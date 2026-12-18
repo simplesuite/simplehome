@@ -7,11 +7,10 @@ same schema can run in Supabase Cloud and Docker Compose.
 
 ## Lockfiles
 
-`package-lock.json` is the authoritative lockfile: CI and the self-host image build
+`package-lock.json` is the only lockfile: CI and the self-host image build
 ([simplesuite-selfhost `build-frontend.sh`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/deploy/scripts/build-frontend.sh))
-both run `npm ci`. `pnpm-lock.yaml` and `pnpm-workspace.yaml` are also committed but
-nothing in CI or the image build reads them. When you change dependencies, update
-`package-lock.json` with npm.
+both run `npm ci`. Use npm, not pnpm or yarn, and update `package-lock.json` when you
+change dependencies.
 
 ## Cloud deployment (maintainers)
 
