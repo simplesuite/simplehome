@@ -64,7 +64,7 @@ export function Dialog({ title, close, submit, children, label = 'Save', destruc
                 {fullScreen && <IconButton aria-label="Close" disabled={pending} onClick={close} edge="start"><Close /></IconButton>}
                 {title}
             </DialogTitle>
-            <DialogContent dividers sx={{ flex: 1 }}>
+            <DialogContent dividers sx={{ flex: 1, ...(fullScreen && { pb: '40dvh' }) }}>
                 <Stack component="fieldset" disabled={pending} spacing={1.75}
                     sx={{ border: 0, p: 0, pt: 0.75, m: 0, minWidth: 0 }}>{children}</Stack>
                 {error && <Alert severity="error" sx={{ mt: 1.75 }}>{error}</Alert>}

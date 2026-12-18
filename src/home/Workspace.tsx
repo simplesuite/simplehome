@@ -835,7 +835,7 @@ export function Workspace(props: WorkspaceProps) {
                     sm: isInstalled ? 'calc(24px + env(safe-area-inset-top, 0px))' : 3, md: 3 },
                 pl: { xs: 'max(16px, env(safe-area-inset-left, 0px))', md: 3, lg: 4 },
                 pr: { xs: 'max(16px, env(safe-area-inset-right, 0px))', md: 3, lg: 4 },
-                pb: { xs: 'calc(104px + env(safe-area-inset-bottom, 0px))', md: 4 },
+                pb: { xs: 'calc(104px + 30dvh + env(safe-area-inset-bottom, 0px))', md: 4 },
                 minWidth: 0, scrollMarginTop: 'var(--workspace-top-offset)', outlineOffset: -2,
             }}>
                 <ScreenHeading title={screenTitle} />
