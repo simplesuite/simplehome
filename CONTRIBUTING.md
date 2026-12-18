@@ -5,6 +5,14 @@ opening a pull request. Keep database changes as migrations in
 [simplesuite-selfhost](https://github.com/simplesuite/simplesuite-selfhost) so the
 same schema can run in Supabase Cloud and Docker Compose.
 
+## Lockfiles
+
+`package-lock.json` is the authoritative lockfile: CI and the self-host image build
+([simplesuite-selfhost `build-frontend.sh`](https://github.com/simplesuite/simplesuite-selfhost/blob/master/deploy/scripts/build-frontend.sh))
+both run `npm ci`. `pnpm-lock.yaml` and `pnpm-workspace.yaml` are also committed but
+nothing in CI or the image build reads them. When you change dependencies, update
+`package-lock.json` with npm.
+
 ## Cloud deployment (maintainers)
 
 Build with `npm run build` and serve `dist/`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` to select a backend at build time. For confirmation and password reset emails, add your public site URL and its `/reset-password` route to your Supabase Auth redirect allow list. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)

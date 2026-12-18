@@ -91,7 +91,8 @@ function AccountForm({ mode, session }: { mode: 'signup' | 'forgot' | 'reset'; s
                 {mode === 'signup' && <TextField label="Name" name="name" required autoComplete="name" />}
                 {mode !== 'reset' && <TextField label="Email" name="email" type="email" required autoComplete="email" />}
                 {mode !== 'forgot' && <TextField label={mode === 'reset' ? 'New password' : 'Password'} name="password"
-                    type="password" required autoComplete="new-password" slotProps={{ htmlInput: { minLength: 6 } }} />}
+                    type="password" required autoComplete="new-password" slotProps={{ htmlInput: { minLength: 8 } }}
+                    helperText="At least 8 characters." />}
                 {problem && <Alert severity="error">{problem}</Alert>}
                 {message && <Alert severity="info" role="status">{message}</Alert>}
                 <Button type="submit" variant="contained" loading={pending}>{pending ? 'Please wait…' : mode === 'forgot' ? 'Send reset link' : title}</Button>
