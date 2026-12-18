@@ -54,7 +54,7 @@ A Free account can accept a Pro owner's invitation as its one property.
 
 ## Screenshots
 
-These screens use a sample household.
+These screenshots show Maple House, a sample household, in dark mode.
 
 ### Desktop
 
@@ -68,9 +68,9 @@ These screens use a sample household.
 
 ### Mobile
 
-| Maintenance | Assets |
-|:-:|:-:|
-| ![Mobile maintenance with scheduled reminders and completion actions](readme_assets/mobile-maintenance.png) | ![Mobile asset list with furnace filter specifications and service history](readme_assets/mobile-assets.png) |
+| Home | Maintenance | Assets |
+|:-:|:-:|:-:|
+| ![Mobile home with upcoming maintenance, active projects, and bottom navigation](readme_assets/mobile-home.png) | ![Mobile maintenance with scheduled reminders and completion actions](readme_assets/mobile-maintenance.png) | ![Mobile asset list with furnace filter specifications and service history](readme_assets/mobile-assets.png) |
 
 ## Data notice
 
