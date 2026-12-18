@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import Fab from '@mui/material/Fab';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import ButtonBase from '@mui/material/ButtonBase';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -14,17 +18,27 @@ import EventRepeatIcon from '@mui/icons-material/EventRepeat';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import SettingsIcon from '@mui/icons-material/Settings';
+import AddIcon from '@mui/icons-material/Add';
+import BuildOutlined from '@mui/icons-material/BuildOutlined';
+import NotificationAddOutlined from '@mui/icons-material/NotificationAddOutlined';
+import type { EditorState } from './Editors';
 
 const navigation = [
     { path: '/overview', label: 'Home', Icon: HomeIcon },
-    { path: '/history', label: 'History', Icon: HistoryIcon },
+    { path: '/history', label: 'History', desktopOnly: true, Icon: HistoryIcon },
     { path: '/maintenance', label: 'Maintenance', mobileLabel: 'Upkeep', Icon: EventRepeatIcon },
-    { path: '/assets', label: 'Assets', desktopOnly: true, Icon: Inventory2Outlined },
-    { path: '/projects', label: 'Projects', desktopOnly: true, Icon: FolderOutlined },
-    { path: '/settings', label: 'Settings', Icon: SettingsIcon },
+    { path: '/assets', label: 'Assets', Icon: Inventory2Outlined },
+    { path: '/projects', label: 'Projects', Icon: FolderOutlined },
+    { path: '/settings', label: 'Settings', desktopOnly: true, Icon: SettingsIcon },
 ];
 
 const mobileNavigation = navigation.filter(tab => !tab.desktopOnly);
+const quickAdd: { label: string; Icon: typeof AddIcon; state: EditorState }[] = [
+    { label: 'Log work', Icon: BuildOutlined, state: { kind: 'log' } },
+    { label: 'Add reminder', Icon: NotificationAddOutlined, state: { kind: 'reminder' } },
+    { label: 'Add asset', Icon: Inventory2Outlined, state: { kind: 'asset' } },
+    { label: 'Add project', Icon: FolderOutlined, state: { kind: 'project' } },
+];
 const settingsPath = (pathname: string) => pathname === '/reports' ? '/settings' : pathname;
 
 export function DesktopNavigation({ household, userId, fullName }: { household: string; userId: string; fullName: string }) {
@@ -78,11 +92,26 @@ export function DesktopNavigation({ household, userId, fullName }: { household: 
     </Box>;
 }
 
-export function FloatingTabBar() {
+export function FloatingTabBar({ add, disabled }: { add: (state: EditorState) => void; disabled: boolean }) {
     const { pathname } = useLocation();
-    const activePath = pathname === '/assets' || pathname === '/projects' ? '/overview' : settingsPath(pathname);
-    const activeIndex = mobileNavigation.findIndex(tab => activePath === tab.path);
-    return <Paper component="nav" aria-label="Main navigation" variant="outlined" elevation={0}
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    const activeIndex = mobileNavigation.findIndex(tab => pathname === tab.path);
+    return <>
+        <Fab color="primary" size="medium" aria-label="Add" aria-haspopup="menu" aria-expanded={anchor ? true : undefined}
+            disabled={disabled} onClick={event => setAnchor(event.currentTarget)}
+            sx={theme => ({
+                display: { xs: 'inline-flex', md: 'none' }, position: 'fixed', left: '50%', transform: 'translateX(-50%)',
+                bottom: 'calc(48px + env(safe-area-inset-bottom, 0px))', zIndex: theme.zIndex.appBar + 1, boxShadow: 6,
+            })}><AddIcon /></Fab>
+        <Menu open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}
+            anchorOrigin={{ vertical: 'top', horizontal: 'center' }} transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            slotProps={{ paper: { sx: { borderRadius: 4, mt: -1, minWidth: 200 } } }}>
+            {quickAdd.map(({ label, Icon, state }) => <MenuItem key={label} sx={{ gap: 1.5, minHeight: 48 }}
+                onClick={() => { setAnchor(null); add(state); }}>
+                <Icon fontSize="small" color="primary" />{label}
+            </MenuItem>)}
+        </Menu>
+        <Paper component="nav" aria-label="Main navigation" variant="outlined" elevation={0}
         sx={theme => ({
             position: 'fixed', left: 'calc(12px + env(safe-area-inset-left, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))',
             bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
@@ -108,7 +137,7 @@ export function FloatingTabBar() {
             const title = mobileLabel ?? label;
             const selected = index === activeIndex;
             return <ButtonBase key={path} component={RouterLink} to={path} aria-label={title}
-                aria-current={selected ? (pathname === path ? 'page' : 'location') : undefined}
+                aria-current={selected ? 'page' : undefined}
                 sx={{
                     minHeight: 50, minWidth: 0, borderRadius: '30px', gap: selected ? 0.5 : 0,
                     color: selected ? 'primary.contrastText' : 'text.secondary',
@@ -125,5 +154,6 @@ export function FloatingTabBar() {
                 }}>{title}</Typography>
             </ButtonBase>;
         })}
-    </Paper>;
+    </Paper>
+    </>;
 }

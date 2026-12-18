@@ -10,7 +10,6 @@ import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import Chip from '@mui/material/Chip';
 import Container from '@mui/material/Container';
-import Fab from '@mui/material/Fab';
 import Link from '@mui/material/Link';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -30,6 +29,17 @@ import { useColorScheme, type Theme } from '@mui/material/styles';
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined';
 import FolderOutlined from '@mui/icons-material/FolderOutlined';
 import Add from '@mui/icons-material/Add';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import HistoryIcon from '@mui/icons-material/History';
+import MoreVert from '@mui/icons-material/MoreVert';
+import Check from '@mui/icons-material/Check';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import AccessTime from '@mui/icons-material/AccessTime';
+import Close from '@mui/icons-material/Close';
+import LinearProgress from '@mui/material/LinearProgress';
+import IconButton from '@mui/material/IconButton';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import OpenInNew from '@mui/icons-material/OpenInNew';
@@ -42,7 +52,7 @@ import { PropertyReport } from './PropertyReport';
 import { SubscriptionSettings } from './SubscriptionSettings';
 import { InviteMemberDialog } from './Invitations';
 import {
-    byDue, createInvite, dateLabel, effectiveDue, errorMessage, money, readHome, readMembers, readOutgoingInvites,
+    byDue, createInvite, dateLabel, daysAfter, effectiveDue, errorMessage, money, readHome, readMembers, readOutgoingInvites,
     removeMember, today, type Household, type HomeData, type InviteCandidate, type Member, type Project, type Reminder, type WorkLog,
 } from './data';
 
@@ -113,6 +123,21 @@ function LogRows({ logs, data, edit }: PageProps & { logs: WorkLog[] }) {
     </List>;
 }
 
+function ReminderActions({ reminder, edit }: { reminder: Reminder; edit: OpenEditor }) {
+    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    const choose = (state: EditorState) => { setAnchor(null); edit(state); };
+    return <Stack direction="row" sx={actionStyles}>
+        <Button size="small" variant="outlined" startIcon={<Check />}
+            onClick={() => edit({ kind: 'log', reminder })}>Complete</Button>
+        <IconButton size="small" aria-label={`More actions for ${reminder.title}`} aria-haspopup="menu"
+            onClick={event => setAnchor(event.currentTarget)}><MoreVert fontSize="small" /></IconButton>
+        <Menu open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}>
+            <MenuItem onClick={() => choose({ kind: 'delay', reminder })} sx={{ gap: 1.5 }}><AccessTime fontSize="small" />Delay</MenuItem>
+            <MenuItem onClick={() => choose({ kind: 'dismiss', reminder })} sx={{ gap: 1.5 }}><Close fontSize="small" />Dismiss</MenuItem>
+        </Menu>
+    </Stack>;
+}
+
 function ReminderRows({ reminders, data, edit }: PageProps & { reminders: Reminder[] }) {
     return <List disablePadding>
         {reminders.map(reminder => {
@@ -133,11 +158,7 @@ function ReminderRows({ reminders, data, edit }: PageProps & { reminders: Remind
                         {previous.notes && ' · ' + previous.notes}
                     </Typography>}
                 </Stack>
-                {!reminder.closed && <Stack direction="row" sx={actionStyles}>
-                    <Button size="small" variant="outlined" onClick={() => edit({ kind: 'log', reminder })}>Complete</Button>
-                    <Button size="small" onClick={() => edit({ kind: 'delay', reminder })}>Delay</Button>
-                    <Button size="small" color="inherit" onClick={() => edit({ kind: 'dismiss', reminder })}>Dismiss</Button>
-                </Stack>}
+                {!reminder.closed && <ReminderActions reminder={reminder} edit={edit} />}
             </ListItem>;
         })}
     </List>;
@@ -149,43 +170,85 @@ function projectSpending(project: Project, logs: WorkLog[]) {
     return amounts.reduce((sum, log) => sum + (log.cost_cents ?? 0), 0);
 }
 
-function Overview({ data, edit }: PageProps) {
-    const upcoming = data.reminders.filter(item => !item.closed).sort(byDue).slice(0, 4);
+function SummaryTile({ to, value, label, tone }: { to: string; value: string; label: string; tone?: 'error' | 'warning' }) {
+    return <ButtonBase component={RouterLink} to={to} aria-label={`${label}: ${value}`} sx={theme => ({
+        flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', px: 1.5, py: 1.25, borderRadius: 3,
+        border: '1px solid', borderColor: tone ? `${tone}.main` : 'divider', bgcolor: 'background.paper',
+        color: tone ? `${tone}.main` : 'text.primary', minWidth: 0,
+        ...(tone && { bgcolor: `rgb(${theme.vars!.palette[tone].mainChannel} / 0.1)` }),
+    })}>
+        <Typography component="span" variant="h6" sx={{ lineHeight: 1.15 }}>{value}</Typography>
+        <Typography component="span" variant="caption" sx={{ color: tone ? 'inherit' : 'text.secondary' }}>{label}</Typography>
+    </ButtonBase>;
+}
+
+function ProjectCard({ project, data }: { project: Project; data: HomeData }) {
+    const spent = projectSpending(project, data.logs);
+    const done = project.checklist.filter(step => step.done).length;
+    const total = project.checklist.length;
+    return <ButtonBase component={RouterLink} to={`/projects#${project.id}`} sx={{
+        flex: '0 0 auto', width: { xs: 168, md: 'auto' }, display: 'block', textAlign: 'left',
+        p: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper',
+    }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
+            <FolderOutlined fontSize="small" color="primary" />
+            <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{project.name}</Typography>
+        </Stack>
+        <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.75 }}>
+            {[total ? `${done} of ${total} steps` : project.status === 'planned' ? 'Planned' : 'In progress',
+                spent !== null && money(spent)].filter(Boolean).join(' · ')}
+        </Typography>
+        {total > 0 && <LinearProgress variant="determinate" value={(done / total) * 100}
+            aria-label={`${done} of ${total} steps complete`} sx={{ height: 6, borderRadius: 3 }} />}
+    </ButtonBase>;
+}
+
+function Overview({ data, edit, household }: PageProps & { household: Household }) {
+    const now = today();
+    const open = data.reminders.filter(item => !item.closed);
+    const upcoming = [...open].sort(byDue).slice(0, 4);
+    const overdue = open.filter(item => effectiveDue(item) < now).length;
+    const week = open.filter(item => effectiveDue(item) >= now && effectiveDue(item) <= daysAfter(now, 7)).length;
+    const spent = data.logs.filter(log => log.worked_on.startsWith(now.slice(0, 4)))
+        .reduce((sum, log) => sum + (log.cost_cents ?? 0), 0);
     const activeProjects = data.projects.filter(item => item.status !== 'complete').slice(0, 4);
     return <Stack spacing={2} useFlexGap>
-        <Stack component="nav" aria-label="Home sections" direction="row" sx={{ ...actionStyles, display: { md: 'none' } }}>
-            <Button component={RouterLink} to="/assets" variant="outlined" size="small"
-                startIcon={<Inventory2Outlined />}>Assets</Button>
-            <Button component={RouterLink} to="/projects" variant="outlined" size="small"
-                startIcon={<FolderOutlined />}>Projects</Button>
+        <Stack direction="row" sx={{ display: { md: 'none' }, alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+            <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>{household.name}</Typography>
+            <IconButton component={RouterLink} to="/settings" aria-label="Settings"><SettingsOutlined /></IconButton>
         </Stack>
+        <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+            <SummaryTile to="/maintenance" value={String(overdue)} label="Overdue" tone={overdue ? 'error' : undefined} />
+            <SummaryTile to="/maintenance" value={String(week)} label="Due this week" tone={week ? 'warning' : undefined} />
+            <SummaryTile to="/history" value={money(spent)} label={`Spent ${now.slice(0, 4)}`} />
+        </Box>
         <Box sx={{
             ...splitColumns,
-            gridTemplateAreas: { xs: '"upcoming" "history" "projects"', md: '"upcoming history" "projects projects"', lg: '"upcoming history" "projects history"' },
+            gridTemplateAreas: { xs: '"upcoming" "projects" "history"', md: '"upcoming history" "projects projects"', lg: '"upcoming history" "projects history"' },
             gridTemplateColumns: { ...splitColumns.gridTemplateColumns, md: 'repeat(2, minmax(0, 1fr))' },
             gridTemplateRows: { lg: 'min-content 1fr' },
         }}>
             <Surface component="section" sx={{ gridArea: 'upcoming' }}>
-                <SectionHeading title="Upcoming maintenance"><Button size="small" component={RouterLink} to="/maintenance">View all</Button></SectionHeading>
+                <SectionHeading title="Upcoming maintenance">
+                    <Button size="small" component={RouterLink} to="/maintenance" endIcon={<ChevronRight />}>All upkeep</Button>
+                </SectionHeading>
                 {upcoming.length ? <ReminderRows reminders={upcoming} data={data} edit={edit} />
                     : <Empty>No upcoming reminders. Add one when there’s something you want to remember.</Empty>}
             </Surface>
+            <Box component="section" sx={{ gridArea: 'projects', minWidth: 0 }}>
+                <SectionHeading title="Active projects">
+                    <Button size="small" component={RouterLink} to="/projects" endIcon={<ChevronRight />}>Projects</Button>
+                </SectionHeading>
+                {activeProjects.length ? <Stack direction="row" sx={{ gap: 1, mt: 1, overflowX: 'auto', pb: 0.5 }}>
+                    {activeProjects.map(project => <ProjectCard key={project.id} project={project} data={data} />)}
+                </Stack> : <Surface sx={{ mt: 1 }}><Empty>Add a project to track work that takes several steps.</Empty></Surface>}
+            </Box>
             <Surface component="section" sx={{ gridArea: 'history' }}>
-                <SectionHeading title="Recent work"><Button size="small" component={RouterLink} to="/history">History</Button></SectionHeading>
+                <SectionHeading title="Recent work">
+                    <Button size="small" component={RouterLink} to="/history" startIcon={<HistoryIcon />}>History</Button>
+                </SectionHeading>
                 {data.logs.length ? <LogRows logs={data.logs.slice(0, 5)} data={data} edit={edit} />
                     : <Empty>Work you log will show up here.</Empty>}
-            </Surface>
-            <Surface component="section" sx={{ gridArea: 'projects' }}>
-                <SectionHeading title="Active projects" />
-                {activeProjects.length ? <List disablePadding>
-                    {activeProjects.map(project => {
-                        const spent = projectSpending(project, data.logs);
-                        return <ListItem disableGutters sx={row} key={project.id}>
-                            <Link component={RouterLink} underline="hover" to={`/projects#${project.id}`}>{project.name}</Link>
-                            {spent !== null && <Chip size="small" variant="outlined" color="primary" label={`${money(spent)} spent`} />}
-                        </ListItem>;
-                    })}
-                </List> : <Empty>Add a project to track work that takes several steps.</Empty>}
             </Surface>
         </Box>
     </Stack>;
@@ -659,7 +722,7 @@ export function Workspace(props: WorkspaceProps) {
             }}>
                 <Toolbar disableGutters variant="dense" sx={{ minHeight: 48, justifyContent: 'space-between', gap: 1 }}>
                     <Brand to="/overview" />
-                    <Button size="small" variant="contained" startIcon={<Add />} disabled={!data} sx={{ minHeight: 36 }}
+                    <Button size="small" variant="contained" startIcon={<Add />} disabled={!data} sx={{ minHeight: 36, display: { xs: 'none', md: 'inline-flex' } }}
                         onClick={() => setEditor({ kind: 'log' })}>Log work</Button>
                 </Toolbar>
             </Container>
@@ -678,7 +741,7 @@ export function Workspace(props: WorkspaceProps) {
                     sm: isInstalled ? 'calc(24px + env(safe-area-inset-top, 0px))' : 3, md: 3 },
                 pl: { xs: 'max(16px, env(safe-area-inset-left, 0px))', md: 3, lg: 4 },
                 pr: { xs: 'max(16px, env(safe-area-inset-right, 0px))', md: 3, lg: 4 },
-                pb: { xs: `calc(${isInstalled ? 144 : 88}px + env(safe-area-inset-bottom, 0px))`, md: 4 },
+                pb: { xs: 'calc(104px + env(safe-area-inset-bottom, 0px))', md: 4 },
                 minWidth: 0, scrollMarginTop: 'var(--workspace-top-offset)', outlineOffset: -2,
             }}>
                 <ScreenHeading title={screenTitle} />
@@ -688,7 +751,7 @@ export function Workspace(props: WorkspaceProps) {
                         onClick={() => { setProblem(''); setVersion(value => value + 1); }}>Retry</Button>}>{problem}</Alert>}
                     {needsHouseholdData && !data && !problem && <PageProgress label="Loading household…" />}
                     <Routes>
-                        <Route path="/overview" element={data && <Overview data={data} edit={setEditor} />} />
+                        <Route path="/overview" element={data && <Overview data={data} edit={setEditor} household={household} />} />
                         <Route path="/history" element={data && <History household={household} data={data} edit={setEditor} />} />
                         <Route path="/maintenance" element={data && <Maintenance data={data} edit={setEditor} />} />
                         <Route path="/assets" element={data && <Assets data={data} edit={setEditor} />} />
@@ -701,13 +764,7 @@ export function Workspace(props: WorkspaceProps) {
                 </Stack>
             </Container>
         </Box>
-        <FloatingTabBar />
-        {isInstalled && <Fab variant="extended" color="primary" size="medium" disabled={!data}
-            onClick={() => setEditor({ kind: 'log' })} sx={theme => ({
-                display: { xs: 'inline-flex', md: 'none' }, gap: 0.75, textTransform: 'none',
-                position: 'fixed', right: 'max(calc(16px + env(safe-area-inset-right, 0px)), calc(50% - 296px))',
-                bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))', zIndex: theme.zIndex.appBar,
-            })}><Add />Log work</Fab>}
+        <FloatingTabBar add={setEditor} disabled={!data} />
         {editor && data && <Editor state={editor} data={data} household={household.id} close={() => setEditor(null)}
             saved={() => setVersion(value => value + 1)} />}
     </Box>;
