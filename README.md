@@ -113,8 +113,8 @@ Use Node.js 22.12 or later.
 ```bash
 git clone https://github.com/simplesuite/simplehome.git
 cd simplehome
-npm ci
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open `http://localhost:3000`. The development app uses the built-in SimpleSuite backend by default.
@@ -153,9 +153,9 @@ src/
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Type-check and build the production app |
-| `npm run preview` | Preview the production build locally |
+| `pnpm dev` | Start the development server |
+| `pnpm build` | Type-check and build the production app |
+| `pnpm preview` | Preview the production build locally |
 
 ## Contributing
 
