@@ -38,9 +38,12 @@ export function ScreenHeading({ title }: { title: string }) {
     return <Box component="h1" id="screen-heading" sx={visuallyHidden}>{title}</Box>;
 }
 
-export function SectionHeading({ title, children }: { title: string; children?: ReactNode }) {
+export function SectionHeading({ title, icon, children }: { title: string; icon?: ReactNode; children?: ReactNode }) {
     return <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Typography component="h2" variant="subtitle1">{title}</Typography>{children}
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1, minWidth: 0 }}>
+            {icon && <Box aria-hidden sx={{ display: 'flex', color: 'primary.main' }}>{icon}</Box>}
+            <Typography component="h2" variant="subtitle1">{title}</Typography>
+        </Stack>{children}
     </Stack>;
 }
 

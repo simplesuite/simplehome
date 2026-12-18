@@ -3,6 +3,8 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import type { Theme } from '@mui/material/styles';
 import MuiDialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -52,17 +54,23 @@ export function Dialog({ title, close, submit, children, label = 'Save', destruc
         }
     }
 
-    return <MuiDialog open fullWidth maxWidth="sm" aria-labelledby={titleId}
+    const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+    const fullScreen = phone && !destructive;
+    return <MuiDialog open fullWidth maxWidth="sm" fullScreen={fullScreen} aria-labelledby={titleId}
         onClose={(_event, reason) => { if (!pending && reason === 'escapeKeyDown') close(); }}
-        slotProps={{ paper: { sx: { m: { xs: 1.5, sm: 4 }, width: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 64px)' } } } }}>
-        <Box component="form" onSubmit={onSubmit} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-            <DialogTitle id={titleId}>{title}</DialogTitle>
-            <DialogContent dividers>
+        slotProps={{ paper: { sx: fullScreen ? {} : { m: { xs: 1.5, sm: 4 }, width: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 64px)' } } } }}>
+        <Box component="form" onSubmit={onSubmit} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+            <DialogTitle id={titleId} sx={{ display: 'flex', alignItems: 'center', gap: 1, ...(fullScreen && { py: 1, pl: 1 }) }}>
+                {fullScreen && <IconButton aria-label="Close" disabled={pending} onClick={close} edge="start"><Close /></IconButton>}
+                {title}
+            </DialogTitle>
+            <DialogContent dividers sx={{ flex: 1, ...(fullScreen && { pb: '40dvh' }) }}>
                 <Stack component="fieldset" disabled={pending} spacing={1.75}
                     sx={{ border: 0, p: 0, pt: 0.75, m: 0, minWidth: 0 }}>{children}</Stack>
                 {error && <Alert severity="error" sx={{ mt: 1.75 }}>{error}</Alert>}
             </DialogContent>
-            <DialogActions>
+            <DialogActions sx={fullScreen ? { px: 2, pt: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+                '& .MuiButton-root': { flex: 1, minHeight: 44 } } : undefined}>
                 <Button autoFocus={destructive} disabled={pending} onClick={close}>Cancel</Button>
                 <Button type="submit" variant="contained" color={destructive ? 'error' : 'primary'} loading={pending} disabled={submitDisabled}>
                     {pending ? (destructive ? 'Deleting…' : 'Saving…') : label}
